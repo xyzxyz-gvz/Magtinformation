@@ -1,3 +1,4 @@
+import { shortTitle } from "@/lib/title";
 import Link from "next/link";
 import { CaseTypeBadge } from "@/components/CaseTypeBadge";
 import { ComparePartyPicker } from "@/components/ComparePartyPicker";
@@ -10,7 +11,7 @@ import {
   getVoteTopics,
   getVotesList,
 } from "@/lib/data";
-import { formatDateRange } from "@/lib/governments";
+import { formatDate, formatDateRange } from "@/lib/governments";
 import type { Party, Vote } from "@/lib/types";
 
 export const metadata = {
@@ -196,7 +197,7 @@ function Comparison({
       </div>
 
       <section className="rounded-xl border border-[var(--color-line)] p-6">
-        <div className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+        <div className="text-xs text-[var(--color-muted)]">
           Enighed
           {gov && ` · ${gov.name}`}
         </div>
@@ -260,7 +261,7 @@ function Comparison({
 
       {disagreements.length > 0 && (
         <section>
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">
             Stemte forskelligt
           </h2>
           <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
@@ -276,8 +277,8 @@ function Comparison({
                         caseNummer={d.cn}
                         caseTitel={d.ct}
                       />
-                      <span className="truncate text-sm">
-                        {d.ct ?? `Afstemning #${d.id}`}
+                      <span className="line-clamp-2 text-sm">
+                        {d.ct ? shortTitle(d.ct) : `Afstemning #${d.id}`}
                       </span>
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--color-muted)]">
@@ -294,7 +295,7 @@ function Comparison({
                     <Stance s={d.sb} />
                   </div>
                   <div className="text-xs tabular-nums text-[var(--color-muted)]">
-                    {d.d}
+                    {formatDate(d.d)}
                   </div>
                 </Link>
               </li>
@@ -348,7 +349,7 @@ function TopicAgreement({
   return (
     <div>
       <h3
-        className={`mb-2 text-xs font-medium uppercase tracking-wider ${
+        className={`mb-2 text-xs font-medium ${
           kind === "agree" ? "text-emerald-700" : "text-rose-700"
         }`}
       >

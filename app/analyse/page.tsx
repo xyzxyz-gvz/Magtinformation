@@ -48,18 +48,15 @@ export default function AnalyseHub() {
         </p>
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
         {ANALYSES.map((a) => (
           <li key={a.href}>
             <Link
               href={a.href}
-              className="flex h-full flex-col rounded-lg border border-[var(--color-line)] p-4 hover:bg-[var(--color-soft)]"
+              className="group grid gap-1 py-5 no-underline hover:no-underline sm:grid-cols-[2fr_3fr] sm:gap-6"
             >
-              <h2 className="text-base font-medium">{a.title}</h2>
-              <p className="mt-1 text-sm text-[var(--color-muted)]">{a.body}</p>
-              <span className="mt-3 text-xs text-[var(--color-ink)] underline underline-offset-2">
-                Åbn →
-              </span>
+              <h2 className="text-xl font-semibold tracking-tight group-hover:underline">{a.title}</h2>
+              <p className="text-sm leading-relaxed text-[var(--color-muted)]">{a.body}</p>
             </Link>
           </li>
         ))}

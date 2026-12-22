@@ -38,14 +38,14 @@ DATA_DIR = PROJECT_ROOT / "public" / "data"
 PARTY_DEFS = [
     # Brand colors and ballot letters (left → right in hemicycle)
     {"short": "EL",  "letter": "Ø", "navn": "Enhedslisten",                "color": "#B81E50", "left_order": 0},
-    {"short": "SF",  "letter": "SF","navn": "SF – Socialistisk Folkeparti","color": "#E64949", "left_order": 1},
+    {"short": "SF",  "letter": "F", "navn": "SF – Socialistisk Folkeparti","color": "#E64949", "left_order": 1},
     {"short": "ALT", "letter": "Å", "navn": "Alternativet",                "color": "#2DAF59", "left_order": 2},
     {"short": "RV",  "letter": "B", "navn": "Radikale Venstre",            "color": "#E5358F", "left_order": 3},
     {"short": "S",   "letter": "A", "navn": "Socialdemokratiet",           "color": "#E3002D", "left_order": 4},
     {"short": "M",   "letter": "M", "navn": "Moderaterne",                 "color": "#4B215C", "left_order": 5},
     {"short": "V",   "letter": "V", "navn": "Venstre",                     "color": "#002F87", "left_order": 6},
     {"short": "KF",  "letter": "C", "navn": "Det Konservative Folkeparti", "color": "#003E2C", "left_order": 7},
-    {"short": "DF",  "letter": "Ø", "navn": "Dansk Folkeparti",            "color": "#C8102E", "left_order": 8},
+    {"short": "DF",  "letter": "O", "navn": "Dansk Folkeparti",            "color": "#C8102E", "left_order": 8},
     {"short": "LA",  "letter": "I", "navn": "Liberal Alliance",            "color": "#181818", "left_order": 9},
     {"short": "DD",  "letter": "Æ", "navn": "Danmarksdemokraterne",        "color": "#15294C", "left_order": 10},
     {"short": "NB",  "letter": "D", "navn": "Nye Borgerlige",              "color": "#1C4F8C", "left_order": 11},
@@ -59,6 +59,11 @@ PARTY_DEFS = [
 
 PARTY_ORDER = {p["short"]: p["left_order"] for p in PARTY_DEFS}
 PARTY_COLOR = {p["short"]: p["color"] for p in PARTY_DEFS}
+
+_MONTHS_DA = [
+    "januar", "februar", "marts", "april", "maj", "juni",
+    "juli", "august", "september", "oktober", "november", "december",
+]
 
 
 def _born_to_iso(s: str | None) -> str | None:
@@ -532,12 +537,14 @@ def build_members(members: list[dict], actor_relations: list[dict]) -> tuple[lis
 
     for person in tqdm(person_records, desc="Processing members", ncols=80):
         rel = person_to_rel.get(person["id"])
-        if rel is None:
+        bio = parse_biografi(person.get("biografi"))
+        # New MFs can lack a party relation for months; the biography has it.
+        if rel is None and not bio.get("partyShort"):
             continue
-        party_record = parties_by_id[rel["tilaktørid"]]
+        rel = rel or {}
+        party_record = parties_by_id.get(rel.get("tilaktørid"), {})
         party_short = party_record.get("gruppenavnkort") or "UFG"
 
-        bio = parse_biografi(person.get("biografi"))
         # Prefer bio party short if available (it's more reliable for current status)
         effective_short = bio.get("partyShort") or party_short
 
@@ -578,7 +585,7 @@ def build_member_vote_date_range(
     """
     vote_date: dict[int, str] = {}
     for v in votes:
-        date = (v.get("opdateringsdato") or "")[:10]
+        date = v["dato"]
         if date:
             vote_date[v["id"]] = date
 
@@ -603,6 +610,7 @@ def build_member_vote_date_range(
 def mark_current_mfs(
     processed_members: list[dict],
     enriched_votes: list[dict],
+    stemmer_by_vote: dict[int, list[dict]],
     recent_n: int = 20,
 ) -> None:
     """
@@ -616,7 +624,7 @@ def mark_current_mfs(
     readers. The recent_n parameter is kept for API compatibility but no
     longer used for the current-seat snapshot itself.
 
-    Also computes fremmødePct and afvigelsePct from ALL enriched votes.
+    Also computes fremmødePct and afvigelsePct from ALL votes.
     Modifies processed_members in place.
     """
     from collections import Counter
@@ -628,18 +636,18 @@ def mark_current_mfs(
         for s in enriched_votes[0]["stemmer"]:
             current_ids.add(s["aktørid"])
 
-    # Build per-member vote counts from ALL enriched votes
+    # Build per-member vote counts from ALL votes
     member_votes: dict[int, dict] = {}  # id → {present, fravær, deviant}
 
-    for vote in enriched_votes:
+    member_ids = {m["id"] for m in processed_members}
+    for stemmer_list in stemmer_by_vote.values():
         # Compute party majorities for deviant detection
         party_counts: dict[str, Counter] = {}
-        member_map = {m["id"]: m for m in processed_members}
-        for s in vote["stemmer"]:
-            m = member_map.get(s["aktørid"])
-            if not m or s["typeid"] == 3:  # skip absent
+        for s in stemmer_list:
+            p = s["party"]
+            # skip absent; UFG members have no party line to deviate from
+            if not p or p == "UFG" or s["typeid"] == 3:
                 continue
-            p = m["partyShort"]
             party_counts.setdefault(p, Counter())
             party_counts[p][s["typeid"]] += 1
 
@@ -647,10 +655,9 @@ def mark_current_mfs(
         for p, counts in party_counts.items():
             party_majority[p] = counts.most_common(1)[0][0]
 
-        for s in vote["stemmer"]:
+        for s in stemmer_list:
             pid = s["aktørid"]
-            m = member_map.get(pid)
-            if not m:
+            if pid not in member_ids:
                 continue
             if pid not in member_votes:
                 member_votes[pid] = {"present": 0, "fravær": 0, "deviant": 0}
@@ -659,7 +666,7 @@ def mark_current_mfs(
                 mv["fravær"] += 1
             else:
                 mv["present"] += 1
-                maj = party_majority.get(m["partyShort"])
+                maj = party_majority.get(s["party"])
                 if maj and s["typeid"] != maj:
                     mv["deviant"] += 1
 
@@ -691,7 +698,7 @@ def build_votes_list(
     """
     sorted_votes = sorted(
         votes,
-        key=lambda v: v.get("opdateringsdato") or "",
+        key=lambda v: (v["dato"], v["id"]),
         reverse=True,
     )
 
@@ -728,7 +735,7 @@ def build_votes_list(
             "vedtaget":    vote.get("vedtaget"),
             "typeid":      vote.get("typeid"),
             "type":        (vote.get("Afstemningstype") or {}).get("type"),
-            "dato":        (vote.get("opdateringsdato") or "")[:10],
+            "dato":        vote["dato"],
             "sagstrinid":  sagstrin_id,
             "konklusion":  vote.get("konklusion"),
             "kommentar":   vote.get("kommentar"),
@@ -782,7 +789,7 @@ def build_votes_enriched(
     # Sort votes by date descending so the recent ones come first when capped.
     sorted_votes = sorted(
         votes,
-        key=lambda v: v.get("opdateringsdato") or "",
+        key=lambda v: (v["dato"], v["id"]),
         reverse=True,
     )
 
@@ -833,7 +840,7 @@ def build_votes_enriched(
             "vedtaget": vote.get("vedtaget"),
             "typeid": vote.get("typeid"),
             "type": (vote.get("Afstemningstype") or {}).get("type"),
-            "dato": (vote.get("opdateringsdato") or "")[:10],
+            "dato": vote["dato"],
             "mødeid": vote.get("mødeid"),
             "sagstrinid": sagstrin_id,
             "konklusion": vote.get("konklusion"),
@@ -865,7 +872,7 @@ def build_government_members(
     """
     vote_date: dict[int, str] = {}
     for v in votes:
-        d = (v.get("opdateringsdato") or "")[:10]
+        d = v["dato"]
         if d:
             vote_date[v["id"]] = d
 
@@ -897,6 +904,74 @@ def build_government_members(
     }
 
 
+_BIO_PARTY_ALIASES = {
+    "Socialdemokraterne": "S",
+    "Radikale Venstre": "RV",
+    "Venstre": "V",
+    "Uden for folketingsgrupperne": "UFG",
+}
+_BIO_DATE = r"(\d{1,2})\. (" + "|".join(_MONTHS_DA) + r") (\d{4})"
+_BIO_PERIOD = re.compile(
+    r"olketingsmedlem for (.+?) i .+?(,|\sfra|\s)\s*" + _BIO_DATE
+    + r"(?:\s*[–-]\s*" + _BIO_DATE + r")?"
+)
+
+
+def parse_bio_party_periods(
+    bio_xml: str | None, short_by_name: dict[str, str]
+) -> list[dict]:
+    """
+    Party periods from the official biography, e.g. "Folketingsmedlem for
+    Venstre i Viborg Amtskreds, 20. november 2001 – 13. november 2007."
+    AktørAktør is missing the earlier periods for ~45 MFs; these lines are not.
+    """
+    def iso(day: str, month: str, year: str) -> str:
+        return f"{year}-{_MONTHS_DA.index(month) + 1:02d}-{int(day):02d}"
+
+    periods = []
+    for line in re.findall(
+        r"<(?:constituency|substitute)>(.*?)</", bio_xml or "", re.S
+    ):
+        match = _BIO_PERIOD.search(line)
+        if not match:
+            continue
+        name, sep, *dates = match.groups()
+        short = short_by_name.get(name)
+        # An end date is only absent by design in "fra <dato>".
+        if not short or (dates[3] is None and sep.strip() != "fra"):
+            continue
+        periods.append({
+            "partyShort": short,
+            "partyName": name,
+            "start": iso(*dates[:3]),
+            "end": iso(*dates[3:]) if dates[3] else None,
+        })
+    return periods
+
+
+def party_on(timeline: list[dict], date: str, default: str | None) -> str | None:
+    """The party a member sat for on `date` (YYYY-MM-DD)."""
+    for t in reversed(timeline):
+        if (t["start"] or "") <= date <= (t["end"] or "9999"):
+            return t["partyShort"]
+    return default
+
+
+def tag_stemmer_with_party(
+    stemmer_by_vote: dict[int, list[dict]],
+    votes: list[dict],
+    processed_members: list[dict],
+    party_history: dict[str, dict],
+) -> None:
+    """Set s["party"] to the member's party on the day of the vote."""
+    current = {m["id"]: m["partyShort"] for m in processed_members}
+    timelines = {int(k): v["timeline"] for k, v in party_history.items()}
+    for v in votes:
+        for s in stemmer_by_vote.get(v["id"], []):
+            mid = s.get("aktørid")
+            s["party"] = party_on(timelines.get(mid, []), v["dato"], current.get(mid))
+
+
 def build_member_party_history(
     members: list[dict],
     actor_relations: list[dict],
@@ -912,6 +987,18 @@ def build_member_party_history(
     actor_by_id = {m["id"]: m for m in members}
     edges_by_person: dict[int, list[dict]] = defaultdict(list)
 
+    # "Danmarksdemokraterne – Inger Støjberg" → "Danmarksdemokraterne"
+    short_by_name = {
+        re.split(r" [–-] |,", m["navn"])[0]: m["gruppenavnkort"]
+        for m in members
+        if m.get("typeid") == 4 and m.get("navn") and m.get("gruppenavnkort")
+    } | {p["navn"].removeprefix("SF – "): p["short"] for p in PARTY_DEFS} | _BIO_PARTY_ALIASES
+    for m in members:
+        if m.get("typeid") == 5:
+            edges_by_person[m["id"]] += parse_bio_party_periods(
+                m.get("biografi"), short_by_name
+            )
+
     for r in actor_relations:
         role = (r.get("AktørAktørRolle") or {}).get("rolle")
         if role != "medlem":
@@ -924,6 +1011,8 @@ def build_member_party_history(
             continue
         short = to.get("gruppenavnkort") or "UFG"
         navn = to.get("navn") or short
+        if "fejloprettet" in navn.lower():
+            continue
         start = (r.get("startdato") or "")[:10] or None
         end = (r.get("slutdato") or "")[:10] or None
         edges_by_person[fr["id"]].append({
@@ -948,6 +1037,10 @@ def build_member_party_history(
                     last["end"] = None
             else:
                 out.append(dict(e))
+        # Old memberships are often left open; the next party closes them.
+        for prev, nxt in zip(out, out[1:]):
+            if nxt["start"] and (prev["end"] is None or prev["end"] > nxt["start"]):
+                prev["end"] = nxt["start"]
         return out
 
     out: dict[str, dict] = {}
@@ -1213,77 +1306,6 @@ def build_meetings_processed(
     print(f"  → {len(meetings_list_out)} meetings, {list_kb}KB list, {len(list(out_dir.glob('*.json')))} detail files")
 
 
-def _build_member_votes_dict(
-    stemmer_by_vote: dict[int, list[dict]],
-    votes: list[dict],
-    cases_by_id: dict[int, dict],
-    sagstrin_to_sagid: dict[int, int],
-    processed_members: list[dict],
-) -> dict[int, list[dict]]:
-    """Return per-member vote records as a dict (used by db_writer)."""
-    party_map: dict[int, str] = {m["id"]: m["partyShort"] for m in processed_members}
-    vote_meta: dict[int, dict] = {}
-    for v in votes:
-        case_titel = case_nummer = None
-        sagstrin_id = v.get("sagstrinid")
-        if sagstrin_id and sagstrin_to_sagid:
-            sag_id = sagstrin_to_sagid.get(sagstrin_id)
-            if sag_id:
-                case = cases_by_id.get(sag_id)
-                if case:
-                    case_titel = case.get("titel") or case.get("titelkort")
-                    case_nummer = (
-                        case.get("nummer") or
-                        ((case.get("nummerprefix") or "") +
-                         (case.get("nummernumerisk") or "") +
-                         (case.get("nummerpostfix") or "")) or None
-                    )
-        vote_meta[v["id"]] = {
-            "d": (v.get("opdateringsdato") or "")[:10],
-            "v": bool(v.get("vedtaget")),
-            "ct": case_titel, "cn": case_nummer, "nr": v.get("nummer"),
-        }
-
-    vote_party_majority: dict[int, dict[str, int]] = {}
-    for vid, stemmer_list in stemmer_by_vote.items():
-        party_counts: dict[str, dict[int, int]] = {}
-        for s in stemmer_list:
-            mid = s.get("aktørid"); tid = s.get("typeid")
-            if not mid or not tid or mid not in party_map or tid == 3:
-                continue
-            party = party_map[mid]
-            if party not in party_counts:
-                party_counts[party] = {}
-            party_counts[party][tid] = party_counts[party].get(tid, 0) + 1
-        majority: dict[str, int] = {}
-        for party, counts in party_counts.items():
-            majority[party] = max(counts, key=lambda k: counts[k])
-        vote_party_majority[vid] = majority
-
-    member_votes: dict[int, list[dict]] = {}
-    for vid, stemmer_list in tqdm(stemmer_by_vote.items(), desc="Collecting member votes", ncols=80):
-        meta = vote_meta.get(vid)
-        if not meta or not meta["d"]:
-            continue
-        party_maj = vote_party_majority.get(vid, {})
-        for s in stemmer_list:
-            mid = s.get("aktørid"); tid = s.get("typeid")
-            if not mid or not tid or mid not in party_map:
-                continue
-            party = party_map[mid]
-            is_deviant = tid != 3 and party_maj.get(party) is not None and tid != party_maj[party]
-            if mid not in member_votes:
-                member_votes[mid] = []
-            member_votes[mid].append({
-                "id": vid, "t": tid, "d": meta["d"], "v": meta["v"],
-                "ct": meta["ct"], "cn": meta["cn"], "nr": meta["nr"], "dev": is_deviant,
-            })
-
-    for vote_list in member_votes.values():
-        vote_list.sort(key=lambda x: x["d"], reverse=True)
-    return member_votes
-
-
 def _build_meetings_data(
     meetings: list[dict],
     agenda_items: list[dict],
@@ -1417,13 +1439,11 @@ def build_cross_party_allies(
 
 def build_vote_party_majorities(
     stemmer_by_vote: dict[int, list[dict]],
-    processed_members: list[dict],
 ) -> dict[int, dict[str, int]]:
     """
     Per vote, the majority typeid for each party. Skips Fravær (typeid 3);
     parties with a tie are omitted (no majority).
     """
-    member_party = {m["id"]: m["partyShort"] for m in processed_members}
     result: dict[int, dict[str, int]] = {}
 
     for vid, stemmer_list in tqdm(
@@ -1431,11 +1451,10 @@ def build_vote_party_majorities(
     ):
         counts: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
         for s in stemmer_list:
-            mid = s.get("aktørid")
             tid = s.get("typeid")
             if not tid or tid == 3:
                 continue
-            party = member_party.get(mid)
+            party = s.get("party")
             if party:
                 counts[party][tid] += 1
 
@@ -1453,7 +1472,6 @@ def build_vote_party_majorities(
 
 def build_party_agreement_matrix(
     stemmer_by_vote: dict[int, list[dict]],
-    processed_members: list[dict],
     party_defs: list[dict],
     min_shared: int = 50,
 ) -> dict:
@@ -1462,7 +1480,6 @@ def build_party_agreement_matrix(
     per afstemning. Skips Fravær (typeid 3). Tied parties contribute nothing
     to that row.
     """
-    member_party = {m["id"]: m["partyShort"] for m in processed_members}
     party_order = {p["short"]: p["left_order"] for p in party_defs}
     parties = sorted(
         {p["short"] for p in party_defs if p["short"] != "UFG"},
@@ -1479,11 +1496,10 @@ def build_party_agreement_matrix(
     ):
         counts: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
         for s in stemmer_list:
-            mid = s.get("aktørid")
             tid = s.get("typeid")
             if not tid or tid == 3:
                 continue
-            party = member_party.get(mid)
+            party = s.get("party")
             if party and party in party_idx:
                 counts[party][tid] += 1
 
@@ -1526,50 +1542,21 @@ def build_party_agreement_matrix(
 def build_member_vote_history(
     stemmer_by_vote: dict[int, list[dict]],
     votes: list[dict],
-    cases_by_id: dict[int, dict],
-    sagstrin_to_sagid: dict[int, int],
     processed_members: list[dict],
 ) -> None:
     """
     Generate per-member vote history files at public/data/member_votes/{id}.json.
 
-    Each file is a compact list of every vote that member participated in:
-      [{"id": <vote_id>, "t": <typeid>, "d": "YYYY-MM-DD",
-        "v": <vedtaget>, "ct": <caseTitel|null>, "cn": <caseNummer|null>,
-        "nr": <afstemning_nummer|null>, "dev": <isDeviant>}, …]
+    Each file lists every vote that member participated in, newest first:
+      [{"id": <vote_id>, "t": <typeid>, "dev": <isDeviant>}, …]
+
+    Date, title and result are joined from votes_list.json by the site.
+    Repeating them here took 549 MB and broke Vercel's 250 MB function limit.
 
     isDeviant is pre-computed per vote so the frontend doesn't need stemmer data.
     """
-    # party lookup: member_id → partyShort  (only members we know the party for)
-    party_map: dict[int, str] = {m["id"]: m["partyShort"] for m in processed_members}
-
-    # Case metadata per vote (reuse existing lookups)
-    vote_meta: dict[int, dict] = {}
-    for v in votes:
-        case_titel = None
-        case_nummer = None
-        sagstrin_id = v.get("sagstrinid")
-        if sagstrin_id and sagstrin_to_sagid:
-            sag_id = sagstrin_to_sagid.get(sagstrin_id)
-            if sag_id:
-                case = cases_by_id.get(sag_id)
-                if case:
-                    case_titel = case.get("titel") or case.get("titelkort")
-                    case_nummer = (
-                        case.get("nummer") or
-                        (
-                            (case.get("nummerprefix") or "") +
-                            (case.get("nummernumerisk") or "") +
-                            (case.get("nummerpostfix") or "")
-                        ) or None
-                    )
-        vote_meta[v["id"]] = {
-            "d": (v.get("opdateringsdato") or "")[:10],
-            "v": bool(v.get("vedtaget")),
-            "ct": case_titel,
-            "cn": case_nummer,
-            "nr": v.get("nummer"),
-        }
+    member_ids = {m["id"] for m in processed_members}
+    vote_date = {v["id"]: v["dato"] for v in votes}
 
     # Per-vote party majorities (needed for isDeviant)
     # Iterate stemmer_by_vote once — O(total_stemmer)
@@ -1579,9 +1566,10 @@ def build_member_vote_history(
         for s in stemmer_list:
             mid = s.get("aktørid")
             tid = s.get("typeid")
-            if not mid or not tid or mid not in party_map or tid == 3:
+            party = s["party"]
+            # UFG members have no party line to deviate from
+            if mid not in member_ids or not tid or party == "UFG" or tid == 3:
                 continue
-            party = party_map[mid]
             if party not in party_counts:
                 party_counts[party] = {}
             party_counts[party][tid] = party_counts[party].get(tid, 0) + 1
@@ -1595,36 +1583,25 @@ def build_member_vote_history(
     for vid, stemmer_list in tqdm(
         stemmer_by_vote.items(), desc="Collecting member votes", ncols=80
     ):
-        meta = vote_meta.get(vid)
-        if not meta or not meta["d"]:
+        if vid not in vote_date:
             continue
         party_maj = vote_party_majority.get(vid, {})
         for s in stemmer_list:
             mid = s.get("aktørid")
             tid = s.get("typeid")
-            if not mid or not tid or mid not in party_map:
+            if mid not in member_ids or not tid:
                 continue
-            party = party_map[mid]
-            maj = party_maj.get(party)
+            maj = party_maj.get(s["party"])
             is_deviant = tid != 3 and maj is not None and tid != maj
             if mid not in member_votes:
                 member_votes[mid] = []
-            member_votes[mid].append({
-                "id": vid,
-                "t": tid,
-                "d": meta["d"],
-                "v": meta["v"],
-                "ct": meta["ct"],
-                "cn": meta["cn"],
-                "nr": meta["nr"],
-                "dev": is_deviant,
-            })
+            member_votes[mid].append({"id": vid, "t": tid, "dev": is_deviant})
 
     # Sort by date desc and write one file per member
     out_dir = DATA_DIR / "member_votes"
     out_dir.mkdir(exist_ok=True)
     for mid, vote_list in member_votes.items():
-        vote_list.sort(key=lambda x: x["d"], reverse=True)
+        vote_list.sort(key=lambda x: (vote_date[x["id"]], x["id"]), reverse=True)
         (out_dir / f"{mid}.json").write_text(
             json.dumps(vote_list, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
@@ -1687,6 +1664,12 @@ def main() -> None:
         meetings = {m["id"]: m for m in meetings_raw}
         print(f"meetings.json: {len(meetings)} records")
 
+    # A vote has no date of its own: it took place at its meeting.
+    # opdateringsdato is when the record was last edited (often years later).
+    for v in votes:
+        meeting = (meetings or {}).get(v.get("mødeid")) or {}
+        v["dato"] = (meeting.get("dato") or v.get("opdateringsdato") or "")[:10]
+
     agenda_items_raw: list[dict] = []
     ai_path = DATA_DIR / "agenda_items.json"
     if ai_path.exists():
@@ -1720,6 +1703,14 @@ def main() -> None:
     stemmer_by_vote: dict[int, list[dict]] = defaultdict(list)
     for s in tqdm(stemmer, desc="Grouping stemmer", ncols=80):
         stemmer_by_vote[s["afstemningid"]].append(s)
+
+    print("\nBuilding member party history…")
+    party_history = build_member_party_history(
+        members=members,
+        actor_relations=actor_relations,
+        processed_member_ids={m["id"] for m in processed_members},
+    )
+    tag_stemmer_with_party(stemmer_by_vote, votes, processed_members, party_history)
 
     # ── Build topic index: sagid → list[topic_string] ────────────────────────
     sagid_to_topics: dict[int, list[str]] = defaultdict(list)
@@ -1774,7 +1765,7 @@ def main() -> None:
     print(f"  → {sum(1 for m in processed_members if m['id'] in member_vote_range)}/{len(processed_members)} members have vote dates")
 
     print("\nMarking current MFs…")
-    mark_current_mfs(processed_members, enriched, recent_n=20)
+    mark_current_mfs(processed_members, enriched, stemmer_by_vote, recent_n=20)
     current_mf_ids = {m["id"] for m in processed_members if m["isCurrentMF"]}
     print(f"  → {len(current_mf_ids)} current MFs, {len(processed_members)} total")
 
@@ -1804,7 +1795,6 @@ def main() -> None:
     print("\nBuilding vote-party majorities…")
     vote_majorities = build_vote_party_majorities(
         stemmer_by_vote=stemmer_by_vote,
-        processed_members=processed_members,
     )
     (DATA_DIR / "vote_party_majorities.json").write_text(
         json.dumps({str(k): v for k, v in vote_majorities.items()},
@@ -1815,7 +1805,6 @@ def main() -> None:
     print("\nBuilding party agreement matrix…")
     party_agreement = build_party_agreement_matrix(
         stemmer_by_vote=stemmer_by_vote,
-        processed_members=processed_members,
         party_defs=PARTY_DEFS,
     )
     (DATA_DIR / "party_agreement.json").write_text(
@@ -1840,8 +1829,6 @@ def main() -> None:
     build_member_vote_history(
         stemmer_by_vote=stemmer_by_vote,
         votes=votes,
-        cases_by_id=cases_by_id,
-        sagstrin_to_sagid=sagstrin_to_sagid,
         processed_members=processed_members,
     )
 
@@ -1993,12 +1980,6 @@ def main() -> None:
         f"{len(search_index['topics'])} topics)"
     )
 
-    print("\nBuilding member party history…")
-    party_history = build_member_party_history(
-        members=members,
-        actor_relations=actor_relations,
-        processed_member_ids={m["id"] for m in processed_members},
-    )
     (DATA_DIR / "member_party_history.json").write_text(
         json.dumps(party_history, ensure_ascii=False), encoding="utf-8",
     )

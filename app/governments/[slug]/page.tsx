@@ -1,3 +1,4 @@
+import { shortTitle } from "@/lib/title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GovernmentStats } from "@/components/GovernmentStats";
@@ -19,6 +20,16 @@ import {
 export async function generateStaticParams() {
   const governments = await getGovernments();
   return governments.map((g) => ({ slug: g.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const government = (await getGovernments()).find((g) => g.slug === slug);
+  return government ? { title: `${government.name} — Magtinformation` } : {};
 }
 
 export default async function GovernmentPage({
@@ -125,7 +136,7 @@ export default async function GovernmentPage({
       />
 
       <section>
-        <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="mb-4 text-lg font-semibold tracking-tight">
           Afstemninger under denne regering
         </h2>
         {periodVotes.length === 0 ? (
@@ -141,8 +152,8 @@ export default async function GovernmentPage({
                   className="flex items-baseline justify-between gap-6 py-3 hover:bg-[var(--color-soft)]"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">
-                      {v.caseTitel ?? v.konklusion ?? `Afstemning #${v.id}`}
+                    <div className="line-clamp-2 text-sm">
+                      {v.caseTitel ? shortTitle(v.caseTitel) : v.konklusion ?? `Afstemning #${v.id}`}
                     </div>
                   </div>
                   <div className="shrink-0 text-sm tabular-nums text-[var(--color-muted)]">
@@ -167,7 +178,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="mt-1 text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      <div className="mt-1 text-xs text-[var(--color-muted)]">
         {label}
       </div>
     </div>

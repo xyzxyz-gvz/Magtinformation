@@ -386,7 +386,7 @@ function ComparativeTable({
                   <tr key={`${row.label}-${i}`} className="bg-[var(--color-soft)]/40">
                     <td
                       colSpan={cols.length + 2}
-                      className="py-1.5 pl-2 text-xs font-medium uppercase tracking-wider text-[var(--color-muted)]"
+                      className="py-1.5 pl-2 text-xs font-medium text-[var(--color-muted)]"
                     >
                       {row.label}
                     </td>
@@ -482,7 +482,7 @@ function IncomeShareBars({
 
   return (
     <div className="mt-6">
-      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-muted)]">
+      <div className="mb-2 text-xs font-medium text-[var(--color-muted)]">
         Sammensætning af indtægter {year}
       </div>
       <div className="flex h-3 overflow-hidden rounded-full bg-[var(--color-soft)]">

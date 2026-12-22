@@ -3,7 +3,7 @@ import type { Party } from "@/lib/types";
 type Size = "sm" | "md" | "lg";
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "h-5 w-5 text-[11px]",
+  sm: "h-5 w-5 text-xs",
   md: "h-7 w-7 text-sm",
   lg: "h-10 w-10 text-base",
 };

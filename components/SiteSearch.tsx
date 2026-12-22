@@ -151,7 +151,7 @@ export function SiteSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full sm:w-64">
+    <div ref={containerRef} className="relative w-full md:w-32 lg:w-48">
       <input
         ref={inputRef}
         type="search"
@@ -167,11 +167,11 @@ export function SiteSearch() {
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-1.5 text-sm placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)] focus:outline-none"
+        className="w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-1.5 text-sm placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
       />
       {open && query.trim() && hits.length > 0 && (
         <ul
-          className="absolute right-0 z-30 mt-1 max-h-96 w-full overflow-auto rounded-md border border-[var(--color-line)] bg-white py-1 shadow-lg sm:w-[28rem]"
+          className="absolute right-0 z-30 mt-1 max-h-96 w-[calc(100vw-3rem)] overflow-auto rounded-md border border-[var(--color-line)] bg-white py-1 shadow-lg sm:w-[28rem]"
           role="listbox"
         >
           {hits.map((h, i) => {
@@ -188,7 +188,7 @@ export function SiteSearch() {
                     onMouseEnter={() => setActive(i)}
                     onClick={() => navigate(h)}
                   >
-                    <span className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+                    <span className="text-xs text-[var(--color-muted)]">
                       MF
                     </span>
                     <span className="truncate">{h.m.navn}</span>
@@ -209,7 +209,7 @@ export function SiteSearch() {
                     onMouseEnter={() => setActive(i)}
                     onClick={() => navigate(h)}
                   >
-                    <span className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+                    <span className="text-xs text-[var(--color-muted)]">
                       Emne
                     </span>
                     <span className="truncate">{h.t.t}</span>
@@ -228,7 +228,7 @@ export function SiteSearch() {
                   onMouseEnter={() => setActive(i)}
                   onClick={() => navigate(h)}
                 >
-                  <span className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+                  <span className="text-xs text-[var(--color-muted)]">
                     Søg
                   </span>
                   <span className="truncate">

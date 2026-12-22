@@ -10,6 +10,7 @@ import {
   MemberVotesExplorer,
   type ExplorerVote,
 } from "@/components/MemberVotesExplorer";
+import { MemberPhoto } from "@/components/MemberPhoto";
 import { PartyBadge } from "@/components/PartyBadge";
 import {
   getGovernments,
@@ -20,10 +21,12 @@ import {
   getMemberVotes,
   getMembers,
   getParties,
+  getPhotoCredits,
   getVoteTopics,
 } from "@/lib/data";
 import {
   bucketMemberVotesByGovernment,
+  formatDate,
   formatDateRange,
   type GovernmentBucket,
 } from "@/lib/governments";
@@ -40,6 +43,15 @@ export async function generateStaticParams() {
   return members
     .filter((m) => m.isCurrentMF)
     .map((m) => ({ id: String(m.id) }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const member = await getMember(Number((await params).id));
+  return member ? { title: `${member.navn} — Magtinformation` } : {};
 }
 
 export default async function MemberDetail({
@@ -60,6 +72,7 @@ export default async function MemberDetail({
     governments,
     voteTopics,
     partyHistoryMap,
+    photoCredits,
   ] = await Promise.all([
     getMember(id),
     getMemberProfile(id),
@@ -69,12 +82,14 @@ export default async function MemberDetail({
     getGovernments(),
     getVoteTopics(),
     getMemberPartyHistory(),
+    getPhotoCredits(),
   ]);
 
   if (!member) notFound();
 
   const partyByShort = new Map(parties.map((p) => [p.short, p]));
   const party = partyByShort.get(member.partyShort);
+  const credit = photoCredits[String(id)];
   const cv = profile?.cv ?? {};
   const partyHistory = partyHistoryMap[String(id)] ?? null;
 
@@ -203,16 +218,19 @@ export default async function MemberDetail({
       </div>
 
       <header className="flex flex-col gap-6 sm:flex-row">
-        {member.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={member.photo}
+        <div className="w-24 shrink-0">
+          <MemberPhoto
+            member={member}
             alt={member.navn}
-            className="h-32 w-24 shrink-0 rounded border border-[var(--color-line)] object-cover"
+            className="h-32 w-24 rounded"
           />
-        ) : (
-          <div className="h-32 w-24 shrink-0 rounded border border-dashed border-[var(--color-line)] bg-[var(--color-soft)]" />
-        )}
+          {credit && (
+            <p className="mt-1.5 text-xs leading-snug text-[var(--color-muted)]">
+              Foto: <a href={credit.source}>{credit.author}</a>,{" "}
+              <a href={credit.licenseUrl}>{credit.license}</a> (beskåret)
+            </p>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-semibold tracking-tight">
             {member.navn}
@@ -250,7 +268,7 @@ export default async function MemberDetail({
           </dl>
           {uniqueMinisterTitles.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-xs uppercase tracking-wider text-[var(--color-muted)]">
+              <div className="mb-1 text-xs text-[var(--color-muted)]">
                 Ministerposter
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -294,7 +312,7 @@ export default async function MemberDetail({
                 )}
                 {attendanceTrend.length >= 4 && (
                   <section>
-                    <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                    <h2 className="mb-2 text-lg font-semibold tracking-tight">
                       Fremmøde over tid
                     </h2>
                     <p className="mb-3 max-w-2xl text-xs text-[var(--color-muted)]">
@@ -310,7 +328,7 @@ export default async function MemberDetail({
                 )}
                 {hasCV && (
                   <section>
-                    <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">
                       CV
                     </h2>
                     <CvSection cv={cv} />
@@ -392,7 +410,7 @@ function PartihistorikSection({
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="text-lg font-semibold tracking-tight">
           Partihistorik
         </h2>
         <Link
@@ -405,12 +423,12 @@ function PartihistorikSection({
       <p className="mb-3 max-w-2xl text-xs text-[var(--color-muted)]">
         {member.fornavn ?? member.navn} har siddet for{" "}
         {history.distinctParties.length} forskellige grupper. Dato‑perioder
-        kommer direkte fra Folketingets aktørrelationer.
+        kommer fra Folketingets aktørrelationer og biografier.
       </p>
       <ol className="relative space-y-2 border-l border-[var(--color-line)] pl-4">
         {[...history.timeline].reverse().map((t, i) => {
           const p = partyByShort.get(t.partyShort);
-          const range = `${t.start ?? "—"} – ${t.end ?? "nu"}`;
+          const range = `${t.start ? `${formatDate(t.start)} –` : "til"} ${t.end ? formatDate(t.end) : "nu"}`;
           return (
             <li key={`${t.partyShort}-${t.start ?? i}`} className="relative">
               <span
@@ -447,7 +465,7 @@ function PerGovernmentSection({
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+      <h2 className="mb-2 text-lg font-semibold tracking-tight">
         Pr. regering
       </h2>
       <p className="mb-3 max-w-2xl text-xs text-[var(--color-muted)]">
@@ -462,7 +480,7 @@ function PerGovernmentSection({
       <div className="overflow-x-auto rounded border border-[var(--color-line)]">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[var(--color-line)] text-left text-xs uppercase tracking-wider text-[var(--color-muted)]">
+            <tr className="border-b border-[var(--color-line)] text-left text-xs text-[var(--color-muted)]">
               <th className="px-3 py-2 font-medium">Regering</th>
               <th className="px-3 py-2 text-right font-medium">Afstemninger</th>
               <th className="px-3 py-2 text-right font-medium">Stemte</th>
@@ -542,7 +560,7 @@ function AlliesSection({
 }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">
         Stemmer mest med — uden for eget parti
       </h2>
       {allies.length === 0 ? (
@@ -629,7 +647,7 @@ function Row({ term, def }: { term: string; def: React.ReactNode }) {
 function Meta({ term, def }: { term: string; def: React.ReactNode }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <dt className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      <dt className="text-xs text-[var(--color-muted)]">
         {term}
       </dt>
       <dd className="text-[var(--color-ink)]">{def}</dd>

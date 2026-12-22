@@ -13,14 +13,15 @@ export function getGovernmentForDate(
   return null;
 }
 
+const MONTHS = [
+  "jan.", "feb.", "mar.", "apr.", "maj", "jun.",
+  "jul.", "aug.", "sep.", "okt.", "nov.", "dec.",
+];
+
 export function formatDateRange(g: Government): string {
   const fmt = (d: string) => {
     const [y, m] = d.split("-");
-    const months = [
-      "jan", "feb", "mar", "apr", "maj", "jun",
-      "jul", "aug", "sep", "okt", "nov", "dec",
-    ];
-    return `${months[Number(m) - 1]}. ${y}`;
+    return `${MONTHS[Number(m) - 1]} ${y}`;
   };
   const start = fmt(g.start);
   const end = g.end ? fmt(g.end) : "nu";
@@ -29,8 +30,8 @@ export function formatDateRange(g: Government): string {
 
 export function formatDate(d: string | null | undefined): string {
   if (!d) return "—";
-  const [y, m, day] = d.split("-");
-  return `${day}/${m}/${y}`;
+  const [y, m, day] = d.slice(0, 10).split("-");
+  return `${Number(day)}. ${MONTHS[Number(m) - 1]} ${y}`;
 }
 
 export type MemberVoteForBucket = {
@@ -139,12 +140,13 @@ export function partyAtPeriodStart(
   const FAR_FUTURE = "9999-99-99";
   const end = periodEnd ?? FAR_FUTURE;
 
-  // 1. Entry that contains the period start
-  for (const t of history.timeline) {
-    const s = t.start ?? FAR_PAST;
-    const e = t.end ?? FAR_FUTURE;
-    if (s <= periodStart && periodStart < e) return t.partyShort;
-  }
+  // 1. Latest entry that contains the period start (end dates are inclusive)
+  const atStart = history.timeline.findLast(
+    (t) =>
+      (t.start ?? FAR_PAST) <= periodStart &&
+      periodStart <= (t.end ?? FAR_FUTURE),
+  );
+  if (atStart) return atStart.partyShort;
   // 2. Else earliest entry that overlaps the period at all
   for (const t of history.timeline) {
     const s = t.start ?? FAR_PAST;

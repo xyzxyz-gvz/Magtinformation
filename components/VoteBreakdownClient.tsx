@@ -49,10 +49,11 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setFilter(opt.value)}
-                className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition ${
+                className={`flex items-center gap-1.5 rounded px-2.5 py-2 text-xs transition sm:py-1 ${
                   active
-                    ? "bg-[var(--color-ink)] text-white"
+                    ? "bg-[var(--color-hall)] text-white"
                     : "text-[var(--color-muted)] hover:bg-[var(--color-soft)]"
                 }`}
               >
@@ -68,13 +69,14 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
           })}
         </div>
 
-        <div className="ml-auto flex rounded-md border border-[var(--color-line)] p-0.5 text-xs">
+        <div className="ml-auto hidden rounded-md border border-[var(--color-line)] p-0.5 text-xs sm:flex">
           <button
             type="button"
+            aria-pressed={view === "dots"}
             onClick={() => setView("dots")}
             className={`rounded px-2 py-1 ${
               view === "dots"
-                ? "bg-[var(--color-ink)] text-white"
+                ? "bg-[var(--color-hall)] text-white"
                 : "text-[var(--color-muted)] hover:bg-[var(--color-soft)]"
             }`}
           >
@@ -82,10 +84,11 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
           </button>
           <button
             type="button"
+            aria-pressed={view === "list"}
             onClick={() => setView("list")}
             className={`rounded px-2 py-1 ${
               view === "list"
-                ? "bg-[var(--color-ink)] text-white"
+                ? "bg-[var(--color-hall)] text-white"
                 : "text-[var(--color-muted)] hover:bg-[var(--color-soft)]"
             }`}
           >
@@ -94,7 +97,7 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
         {groups.map((row) => {
           const visible =
             filter === 0 ? row.members : row.members.filter((m) => m.voteType === filter);
@@ -105,8 +108,7 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
           return (
             <div
               key={row.partyShort}
-              className="rounded-lg border px-3 py-2.5"
-              style={{ borderColor: row.partyColor }}
+              className="py-3"
             >
               <button
                 type="button"
@@ -116,7 +118,7 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
               >
                 <div className="flex items-center gap-2">
                   <span
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
                     style={{ background: row.partyColor }}
                   >
                     {row.partyLetter}
@@ -144,7 +146,7 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
                   Ingen medlemmer matcher filteret.
                 </div>
               ) : view === "dots" && !isExpanded ? (
-                <div className="mt-2 flex flex-wrap gap-1">
+                <div className="mt-2 hidden flex-wrap gap-1 sm:flex">
                   {visible.map((m) => (
                     <Link
                       key={m.id}
@@ -161,7 +163,7 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
                     <li key={m.id}>
                       <Link
                         href={`/members/${m.id}`}
-                        className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-[var(--color-soft)]"
+                        className="flex items-center gap-2 rounded px-1 py-1.5 text-sm hover:bg-[var(--color-soft)]"
                       >
                         <span
                           className="inline-block h-2 w-2 shrink-0 rounded-full"
@@ -169,6 +171,9 @@ export function VoteBreakdownClient({ groups }: { groups: BreakdownGroup[] }) {
                           title={VOTE_LABELS[m.voteType] ?? "?"}
                         />
                         <span className="truncate">{m.navn}</span>
+                        <span className="ml-auto shrink-0 text-xs text-[var(--color-muted)]">
+                          {VOTE_LABELS[m.voteType]}
+                        </span>
                       </Link>
                     </li>
                   ))}

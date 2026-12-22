@@ -27,7 +27,7 @@ export function GovernmentStats({
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="text-lg font-semibold tracking-tight">
           Sammensætning
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted)]">

@@ -1,20 +1,10 @@
 import Link from "next/link";
 import { getMeta } from "@/lib/data";
-
-function formatDate(d: string | null) {
-  if (!d) return null;
-  const date = new Date(d);
-  if (isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("da-DK", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
+import { formatDate } from "@/lib/governments";
 
 export async function SiteFooter() {
   const meta = await getMeta();
-  const updated = formatDate(meta.updated_at);
+  const updated = meta.updated_at && formatDate(meta.updated_at);
 
   return (
     <footer className="mt-20 border-t border-[var(--color-line)] py-6">
@@ -35,6 +25,19 @@ export async function SiteFooter() {
             </>
           )}
         </div>
+        <p className="order-last w-full">
+          Uafhængigt projekt, ikke en officiel kilde. Tallene kan indeholde
+          fejl. Tjek dem på{" "}
+          <a
+            href="https://www.ft.dk"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            ft.dk
+          </a>
+          , før du citerer dem.
+        </p>
         <div className="flex gap-4">
           <Link href="/om" className="hover:underline">
             Om & metode

@@ -140,7 +140,7 @@ function Stat({
 }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      <dt className="text-xs text-[var(--color-muted)]">
         {label}
       </dt>
       <dd className="mt-0.5 flex items-baseline gap-2">

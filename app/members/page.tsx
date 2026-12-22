@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/EmptyState";
 import { MembersFilter } from "@/components/MembersFilter";
+import { MemberPhoto } from "@/components/MemberPhoto";
 import { PartyBadge } from "@/components/PartyBadge";
 import {
   getGovernmentMembers,
@@ -31,6 +32,8 @@ function ageAt(born: string | null, refDate: string): number | null {
   if (m < 0 || (m === 0 && r.getDate() < b.getDate())) age--;
   return age;
 }
+
+export const metadata = { title: "Medlemmer — Magtinformation" };
 
 export default async function MembersIndex({
   searchParams,
@@ -154,19 +157,7 @@ export default async function MembersIndex({
                   href={`/members/${m.id}`}
                   className="flex items-center gap-3 py-2 hover:bg-[var(--color-soft)]"
                 >
-                  {m.photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={m.photo}
-                      alt=""
-                      className="h-10 w-10 shrink-0 rounded-full border border-[var(--color-line)] object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--color-line)] bg-[var(--color-soft)] text-xs text-[var(--color-muted)]">
-                      —
-                    </div>
-                  )}
+                  <MemberPhoto member={m} className="h-10 w-10 shrink-0 rounded-full" />
                   <PartyBadge party={p} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">

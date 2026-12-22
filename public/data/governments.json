@@ -1,11 +1,29 @@
 [
   {
+    "slug": "mette-frederiksen-iii",
+    "name": "Mette Frederiksen III",
+    "type": "Koalitionsregering",
+    "start": "2026-06-03",
+    "end": null,
+    "parties": [
+      "S",
+      "SF",
+      "M",
+      "RV"
+    ],
+    "description": "Koalitionsregering bestående af Socialdemokratiet, SF, Moderaterne og Radikale Venstre."
+  },
+  {
     "slug": "mette-frederiksen-ii",
     "name": "Mette Frederiksen II",
     "type": "Flertalsregering",
     "start": "2022-12-15",
-    "end": null,
-    "parties": ["S", "V", "M"],
+    "end": "2026-06-03",
+    "parties": [
+      "S",
+      "V",
+      "M"
+    ],
     "description": "Flertalsregering bestående af Socialdemokratiet, Venstre og Moderaterne (SVM-regering)."
   },
   {
@@ -14,7 +32,9 @@
     "type": "Etpartiregering",
     "start": "2019-06-27",
     "end": "2022-12-15",
-    "parties": ["S"],
+    "parties": [
+      "S"
+    ],
     "description": "Etpartiregering bestående af Socialdemokratiet."
   },
   {
@@ -23,7 +43,11 @@
     "type": "Koalitionsregering",
     "start": "2016-11-28",
     "end": "2019-06-27",
-    "parties": ["V", "LA", "KF"],
+    "parties": [
+      "V",
+      "LA",
+      "KF"
+    ],
     "description": "Koalitionsregering bestående af Venstre, Liberal Alliance og Det Konservative Folkeparti."
   },
   {
@@ -32,7 +56,9 @@
     "type": "Etpartiregering",
     "start": "2015-06-28",
     "end": "2016-11-28",
-    "parties": ["V"],
+    "parties": [
+      "V"
+    ],
     "description": "Etpartiregering bestående af Venstre."
   },
   {
@@ -41,7 +67,71 @@
     "type": "Koalitionsregering",
     "start": "2014-02-03",
     "end": "2015-06-28",
-    "parties": ["S", "RV"],
+    "parties": [
+      "S",
+      "RV"
+    ],
     "description": "Koalitionsregering bestående af Socialdemokratiet og Radikale Venstre."
+  },
+  {
+    "slug": "helle-thorning-schmidt-i",
+    "name": "Helle Thorning-Schmidt I",
+    "type": "Koalitionsregering",
+    "start": "2011-10-03",
+    "end": "2014-02-03",
+    "parties": [
+      "S",
+      "RV",
+      "SF"
+    ],
+    "description": "Koalitionsregering bestående af Socialdemokratiet, Radikale Venstre og SF."
+  },
+  {
+    "slug": "lars-lokke-rasmussen-i",
+    "name": "Lars Løkke Rasmussen I",
+    "type": "Koalitionsregering",
+    "start": "2009-04-05",
+    "end": "2011-10-03",
+    "parties": [
+      "V",
+      "KF"
+    ],
+    "description": "Koalitionsregering bestående af Venstre og Det Konservative Folkeparti."
+  },
+  {
+    "slug": "anders-fogh-rasmussen-iii",
+    "name": "Anders Fogh Rasmussen III",
+    "type": "Koalitionsregering",
+    "start": "2007-11-23",
+    "end": "2009-04-05",
+    "parties": [
+      "V",
+      "KF"
+    ],
+    "description": "Koalitionsregering bestående af Venstre og Det Konservative Folkeparti."
+  },
+  {
+    "slug": "anders-fogh-rasmussen-ii",
+    "name": "Anders Fogh Rasmussen II",
+    "type": "Koalitionsregering",
+    "start": "2005-02-18",
+    "end": "2007-11-23",
+    "parties": [
+      "V",
+      "KF"
+    ],
+    "description": "Koalitionsregering bestående af Venstre og Det Konservative Folkeparti."
+  },
+  {
+    "slug": "anders-fogh-rasmussen-i",
+    "name": "Anders Fogh Rasmussen I",
+    "type": "Koalitionsregering",
+    "start": "2001-11-27",
+    "end": "2005-02-18",
+    "parties": [
+      "V",
+      "KF"
+    ],
+    "description": "Koalitionsregering bestående af Venstre og Det Konservative Folkeparti."
   }
 ]

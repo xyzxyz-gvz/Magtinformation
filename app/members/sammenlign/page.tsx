@@ -1,6 +1,9 @@
+import { shortTitle } from "@/lib/title";
+import { formatDate } from "@/lib/governments";
 import Link from "next/link";
 import { CompareMemberPicker } from "@/components/CompareMemberPicker";
 import { EmptyState } from "@/components/EmptyState";
+import { MemberPhoto } from "@/components/MemberPhoto";
 import { PartyBadge } from "@/components/PartyBadge";
 import {
   getMember,
@@ -131,7 +134,7 @@ function Comparison({
       </div>
 
       <section className="rounded-lg border border-[var(--color-line)] p-5">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="text-lg font-semibold tracking-tight">
           Enighed
         </h2>
         {agreementPct == null ? (
@@ -169,7 +172,7 @@ function Comparison({
 
       {disagreements.length > 0 && (
         <section>
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">
             Stemte forskelligt
           </h2>
           <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
@@ -180,8 +183,8 @@ function Comparison({
                   className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-4 py-2 hover:bg-[var(--color-soft)]"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm">
-                      {d.ct ?? `Afstemning #${d.id}`}
+                    <div className="line-clamp-2 text-sm">
+                      {d.ct ? shortTitle(d.ct) : `Afstemning #${d.id}`}
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--color-muted)]">
                       {voteTopics[String(d.id)]?.slice(0, 3).join(", ") ?? ""}
@@ -195,7 +198,7 @@ function Comparison({
                     {VOTE_LABELS[d.tB]}
                   </div>
                   <div className="text-xs tabular-nums text-[var(--color-muted)]">
-                    {d.d}
+                    {formatDate(d.d)}
                   </div>
                 </Link>
               </li>
@@ -223,16 +226,11 @@ function ProfileCard({
   return (
     <div className="rounded-lg border border-[var(--color-line)] p-5">
       <div className="flex gap-4">
-        {member.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={member.photo}
-            alt={member.navn}
-            className="h-24 w-20 shrink-0 rounded border border-[var(--color-line)] object-cover"
-          />
-        ) : (
-          <div className="h-24 w-20 shrink-0 rounded border border-dashed border-[var(--color-line)] bg-[var(--color-soft)]" />
-        )}
+        <MemberPhoto
+          member={member}
+          alt={member.navn}
+          className="h-24 w-20 shrink-0 rounded"
+        />
         <div className="min-w-0">
           <Link
             href={`/members/${member.id}`}

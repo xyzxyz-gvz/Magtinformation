@@ -12,6 +12,7 @@ import { ProfileTabs, type TabSpec } from "@/components/ProfileTabs";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getGovernments,
+  getMemberPartyHistory,
   getMembers,
   getParties,
   getPartyAgreement,
@@ -22,11 +23,21 @@ import {
 } from "@/lib/data";
 import { formatDateRange } from "@/lib/governments";
 import { cn } from "@/lib/utils";
-import type { Government, Member, Vote } from "@/lib/types";
+import type { Government, Member, MemberPartyHistory, Vote } from "@/lib/types";
 
 export async function generateStaticParams() {
   const parties = await getParties();
   return parties.map((p) => ({ short: p.short }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ short: string }>;
+}) {
+  const { short } = await params;
+  const party = (await getParties()).find((p) => p.short === short);
+  return party ? { title: `${party.navn} — Magtinformation` } : {};
 }
 
 const FAR_FUTURE = "9999-99-99";
@@ -34,15 +45,24 @@ const TOPIC_MIN_VOTES = 5;
 
 function membersDuring(
   members: Member[],
+  partyHistory: Record<string, MemberPartyHistory>,
   partyShort: string,
   gov: Government | null,
 ): Member[] {
   return members.filter((m) => {
-    if (m.partyShort !== partyShort) return false;
     if (!m.firstVoteDate || !m.lastVoteDate) return false;
-    if (!gov) return m.isCurrentMF;
+    if (!gov) return m.isCurrentMF && m.partyShort === partyShort;
     const govEnd = gov.end ?? FAR_FUTURE;
-    return m.firstVoteDate <= govEnd && m.lastVoteDate >= gov.start;
+    return (
+      m.firstVoteDate <= govEnd &&
+      m.lastVoteDate >= gov.start &&
+      partyHistory[String(m.id)]?.timeline.some(
+        (t) =>
+          t.partyShort === partyShort &&
+          (t.start ?? "") < govEnd &&
+          (t.end ?? FAR_FUTURE) >= gov.start,
+      )
+    );
   });
 }
 
@@ -57,7 +77,7 @@ export default async function PartyDetail({
   const sp = await searchParams;
   const govSlug = sp.gov ?? "";
 
-  const [parties, members, governments, votes, majorities, agreement, voteTopics, finances] =
+  const [parties, members, governments, votes, majorities, agreement, voteTopics, finances, partyHistory] =
     await Promise.all([
       getParties(),
       getMembers(),
@@ -67,6 +87,7 @@ export default async function PartyDetail({
       getPartyAgreement(),
       getVoteTopics(),
       getPartyFinances(short),
+      getMemberPartyHistory(),
     ]);
 
   const party = parties.find((p) => p.short === short);
@@ -84,9 +105,10 @@ export default async function PartyDetail({
       )
     : votes;
 
-  const currentMembers = membersDuring(members, short, null);
-  const partyMembers = members.filter((m) => m.partyShort === short);
-  const totalEver = partyMembers.length;
+  const currentMembers = membersDuring(members, partyHistory, short, null);
+  const totalEver = members.filter((m) =>
+    partyHistory[String(m.id)]?.distinctParties.includes(short),
+  ).length;
 
   // Voting pattern + cohesion (scoped)
   const voteCounts = { for: 0, imod: 0, hverken: 0, total: 0 };
@@ -280,7 +302,7 @@ export default async function PartyDetail({
             node: (
               <div className="space-y-10">
                 <section>
-                  <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                  <h2 className="mb-3 text-lg font-semibold tracking-tight">
                     Stemmemønster
                     {selectedGov && ` · ${selectedGov.name}`}
                   </h2>
@@ -306,7 +328,7 @@ export default async function PartyDetail({
 
                 {currentMembers.length > 0 && (
                   <section>
-                    <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                    <h2 className="mb-3 text-lg font-semibold tracking-tight">
                       Demografi · nuværende MF'er
                     </h2>
                     <DemographicStats
@@ -361,7 +383,7 @@ export default async function PartyDetail({
                     <div className="grid gap-6 md:grid-cols-2">
                       {topicMostFor.length > 0 && (
                         <div>
-                          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-emerald-700">
+                          <h3 className="mb-2 text-sm font-semibold text-emerald-700">
                             Mest stemt for
                           </h3>
                           <ul className="space-y-1.5">
@@ -381,7 +403,7 @@ export default async function PartyDetail({
                       )}
                       {topicMostImod.length > 0 && (
                         <div>
-                          <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-rose-700">
+                          <h3 className="mb-2 text-sm font-semibold text-rose-700">
                             Mest stemt imod
                           </h3>
                           <ul className="space-y-1.5">
@@ -403,7 +425,7 @@ export default async function PartyDetail({
                   )}
 
                   <div>
-                    <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-[var(--color-muted)]">
+                    <h3 className="mb-2 text-sm font-semibold text-[var(--color-muted)]">
                       Hyppigste emner
                     </h3>
                     <ul className="space-y-1.5">
@@ -433,7 +455,7 @@ export default async function PartyDetail({
                   party={party.color}
                 />
                 {governments.map((g) => {
-                  const list = membersDuring(members, short, g);
+                  const list = membersDuring(members, partyHistory, short, g);
                   if (list.length === 0) return null;
                   return (
                     <GovernmentBlock
@@ -495,7 +517,7 @@ function GovFilter({
     >
       <label
         htmlFor="gov"
-        className="text-xs uppercase tracking-wider text-[var(--color-muted)]"
+        className="text-xs text-[var(--color-muted)]"
       >
         Periode
       </label>
@@ -559,7 +581,7 @@ function AllyList({
 }) {
   return (
     <div>
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">
         {title}
       </h2>
       <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
@@ -729,7 +751,7 @@ function Stat({
 }) {
   return (
     <div className="rounded border border-[var(--color-line)] p-3">
-      <div className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      <div className="text-xs text-[var(--color-muted)]">
         {label}
       </div>
       <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>

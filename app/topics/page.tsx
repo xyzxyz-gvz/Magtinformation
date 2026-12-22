@@ -6,10 +6,12 @@ export const metadata = {
   description: "Alle emneord der er knyttet til afstemninger i Folketinget.",
 };
 
+const TOP_TOPICS = 60;
+
 export default async function TopicsIndex({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; alle?: string }>;
 }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
@@ -27,6 +29,8 @@ export default async function TopicsIndex({
     .filter(([t]) => !needle || t.toLowerCase().includes(needle))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "da"));
 
+  const shown = q || sp.alle ? rows : rows.slice(0, TOP_TOPICS);
+
   return (
     <div className="space-y-6">
       <div>
@@ -42,9 +46,10 @@ export default async function TopicsIndex({
         <input
           type="search"
           name="q"
+          aria-label="Søg emne"
           defaultValue={q}
           placeholder="Søg emne…"
-          className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+          className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)]"
         />
         <button
           type="submit"
@@ -60,7 +65,7 @@ export default async function TopicsIndex({
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map(([t, n]) => (
+          {shown.map(([t, n]) => (
             <li key={t}>
               <Link
                 href={`/topics/${encodeURIComponent(t)}`}
@@ -74,6 +79,14 @@ export default async function TopicsIndex({
             </li>
           ))}
         </ul>
+      )}
+      {shown.length < rows.length && (
+        <Link
+          href="/topics?alle=1"
+          className="inline-block py-2 text-sm underline underline-offset-2"
+        >
+          Vis alle {rows.length.toLocaleString("da-DK")} emner
+        </Link>
       )}
     </div>
   );
