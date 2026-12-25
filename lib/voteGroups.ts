@@ -1,13 +1,21 @@
-import type { EnrichedVote, Member, Party } from "@/lib/types";
-import { VoteBreakdownClient, type BreakdownGroup } from "./VoteBreakdownClient";
+import { partyAtPeriodStart } from "@/lib/governments";
+import type {
+  EnrichedVote,
+  Member,
+  MemberPartyHistory,
+  Party,
+} from "@/lib/types";
+import type { BreakdownGroup } from "@/components/VoteBreakdownClient";
 
 type Props = {
   vote: EnrichedVote;
   members: Member[];
   parties: Party[];
+  partyHistory: Record<string, MemberPartyHistory>;
 };
 
-export function VoteBreakdown({ vote, members, parties }: Props) {
+/** Members of one vote grouped by the party they sat for that day, left to right. */
+export function groupByParty({ vote, members, parties, partyHistory }: Props) {
   const partyByShort = new Map(parties.map((p) => [p.short, p]));
   const memberById = new Map(members.map((m) => [m.id, m]));
 
@@ -15,7 +23,9 @@ export function VoteBreakdown({ vote, members, parties }: Props) {
   for (const s of vote.stemmer) {
     const m = memberById.get(s.aktørid);
     if (!m) continue;
-    const key = m.partyShort;
+    const key =
+      partyAtPeriodStart(partyHistory[String(m.id)], vote.dato, vote.dato) ??
+      m.partyShort;
     let row = map.get(key);
     if (!row) {
       const p = partyByShort.get(key);
@@ -47,5 +57,5 @@ export function VoteBreakdown({ vote, members, parties }: Props) {
     );
   }
 
-  return <VoteBreakdownClient groups={groups} />;
+  return groups;
 }

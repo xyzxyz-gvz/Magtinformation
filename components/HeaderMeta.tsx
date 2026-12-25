@@ -19,7 +19,7 @@ export async function HeaderMeta() {
     <Link
       href="/om"
       title={`Data senest opdateret ${updated}`}
-      className="hidden text-xs text-[var(--color-muted)] no-underline hover:text-[var(--color-ink)] hover:no-underline sm:inline-flex sm:items-center sm:gap-1.5"
+      className="hidden text-xs text-[var(--color-muted)] no-underline hover:text-[var(--color-ink)] hover:no-underline lg:inline-flex lg:items-center lg:gap-1.5"
     >
       <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
       <span>Opdateret <span className="tabular-nums">{updated}</span></span>

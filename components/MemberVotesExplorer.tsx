@@ -1,5 +1,7 @@
 "use client";
 
+import { shortTitle } from "@/lib/title";
+import { formatDate } from "@/lib/governments";
 import Link from "next/link";
 import {
   usePathname,
@@ -275,8 +277,8 @@ export function MemberVotesExplorer({
                       style={{ background: VOTE_COLORS[mv.t] }}
                       title={VOTE_LABELS[mv.t] ?? "?"}
                     />
-                    <span className="truncate text-sm">
-                      {mv.ct ?? `Afstemning #${mv.id}`}
+                    <span className="line-clamp-2 text-sm">
+                      {mv.ct ? shortTitle(mv.ct) : `Afstemning #${mv.id}`}
                     </span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 pl-4 text-xs text-[var(--color-muted)]">
@@ -310,7 +312,7 @@ export function MemberVotesExplorer({
                   </div>
                 </div>
                 <div className="shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
-                  {mv.d}
+                  {formatDate(mv.d)}
                 </div>
               </Link>
             </li>

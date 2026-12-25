@@ -1,7 +1,8 @@
+import { shortTitle } from "@/lib/title";
 import Link from "next/link";
 import { CaseTypeBadge } from "@/components/CaseTypeBadge";
 import { getGovernments, getVotesList } from "@/lib/data";
-import { getGovernmentForDate } from "@/lib/governments";
+import { formatDate, getGovernmentForDate } from "@/lib/governments";
 import type { Vote } from "@/lib/types";
 
 export const metadata = {
@@ -81,6 +82,7 @@ export default async function MostDivided({
         <label className="text-[var(--color-muted)]">Periode:</label>
         <select
           name="gov"
+          aria-label="Regering"
           defaultValue={govSlug}
           className="rounded border border-[var(--color-line)] bg-white px-2 py-1.5"
         >
@@ -138,7 +140,7 @@ function Section({
   return (
     <section>
       <div className="mb-3">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="text-lg font-semibold tracking-tight">
           {title}
         </h2>
         <p className="mt-1 text-xs text-[var(--color-muted)]">{subtitle}</p>
@@ -159,8 +161,8 @@ function Section({
                       caseNummer={v.caseNummer}
                       caseTitel={v.caseTitel}
                     />
-                    <span className="truncate text-sm">
-                      {v.caseTitel ?? v.konklusion ?? `Afstemning #${v.id}`}
+                    <span className="line-clamp-2 text-sm">
+                      {v.caseTitel ? shortTitle(v.caseTitel) : v.konklusion ?? `Afstemning #${v.id}`}
                     </span>
                   </div>
                   <div className="mt-0.5 text-xs text-[var(--color-muted)]">
@@ -186,7 +188,7 @@ function Section({
                   </div>
                 </div>
                 <div className="shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
-                  {v.dato}
+                  {formatDate(v.dato)}
                 </div>
               </Link>
             </li>

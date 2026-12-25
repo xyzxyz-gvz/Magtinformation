@@ -30,9 +30,10 @@ export function AnalyseFilter({ governments, topics, govSlug, topic }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-3 border-y border-[var(--color-line)] py-4">
       <select
+        aria-label="Regering"
         value={govSlug}
         onChange={(e) => navigate({ gov: e.target.value })}
-        className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+        className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
       >
         <option value="">Alle regeringer</option>
         {governments.map((g) => (
@@ -42,9 +43,10 @@ export function AnalyseFilter({ governments, topics, govSlug, topic }: Props) {
         ))}
       </select>
       <select
+        aria-label="Emne"
         value={topic}
         onChange={(e) => navigate({ topic: e.target.value })}
-        className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+        className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
       >
         <option value="">Alle emner</option>
         {topics.map((t) => (
