@@ -94,6 +94,7 @@ function Picker({
       <label className="block text-xs text-[var(--color-muted)]">{label}</label>
       <input
         type="search"
+        aria-label="Søg efter medlem"
         value={selected ? selected.navn : query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -103,7 +104,7 @@ function Picker({
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="Søg MF…"
-        className="mt-1 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-1.5 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+        className="mt-1 w-full rounded-md border border-[var(--color-line)] bg-white px-2.5 py-1.5 text-sm focus:border-[var(--color-ink)]"
       />
       {open && hits.length > 0 && (
         <ul className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-[var(--color-line)] bg-white shadow-lg">

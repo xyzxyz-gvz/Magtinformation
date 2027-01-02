@@ -1,19 +1,38 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaseTimeline } from "@/components/CaseTimeline";
 import { CaseTypeBadge } from "@/components/CaseTypeBadge";
-import { VoteBreakdown } from "@/components/VoteBreakdown";
+import { SeatBoard, SeatMark } from "@/components/SeatBoard";
+import { VoteBreakdownClient } from "@/components/VoteBreakdownClient";
+import { shortTitle } from "@/lib/title";
+import { groupByParty } from "@/lib/voteGroups";
 import {
   getCaseSummary,
   getCaseTimeline,
   getEnrichedVote,
   getGovernments,
+  getMemberPartyHistory,
   getMembers,
   getParties,
   getVote,
 } from "@/lib/data";
-import { getGovernmentForDate } from "@/lib/governments";
-import { VOTE_COLORS, VOTE_LABELS } from "@/lib/types";
+import { formatDate, getGovernmentForDate } from "@/lib/governments";
+import { VOTE_LABELS } from "@/lib/types";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const vote = await getVote(Number((await params).id));
+  if (!vote) return {};
+  const title = vote.caseTitel ? shortTitle(vote.caseTitel) : `Afstemning #${vote.id}`;
+  return {
+    title: `${title} — Magtinformation`,
+    description: `${vote.vedtaget ? "Vedtaget" : "Forkastet"} ${formatDate(vote.dato)}: ${vote.forCount} for, ${vote.imodCount} imod.`,
+  };
+}
 
 export default async function VoteDetail({
   params,
@@ -24,12 +43,13 @@ export default async function VoteDetail({
   const voteId = Number(id);
   if (!Number.isFinite(voteId)) notFound();
 
-  const [vote, enriched, governments, members, parties] = await Promise.all([
+  const [vote, enriched, governments, members, parties, partyHistory] = await Promise.all([
     getVote(voteId),
     getEnrichedVote(voteId),
     getGovernments(),
     getMembers(),
     getParties(),
+    getMemberPartyHistory(),
   ]);
 
   if (!vote) notFound();
@@ -40,6 +60,9 @@ export default async function VoteDetail({
   const government = getGovernmentForDate(governments, vote.dato);
   const total =
     vote.forCount + vote.imodCount + vote.fraværCount + vote.hverkenCount;
+
+  const groups =
+    enriched && groupByParty({ vote: enriched, members, parties, partyHistory });
 
   return (
     <div className="space-y-10">
@@ -59,17 +82,16 @@ export default async function VoteDetail({
             </span>
           )}
         </div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-          {vote.caseTitel ?? vote.konklusion ?? `Afstemning #${vote.id}`}
+        <h1 className="mt-2 max-w-3xl text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+          {vote.caseTitel ? shortTitle(vote.caseTitel) : vote.konklusion ?? `Afstemning #${vote.id}`}
         </h1>
-        {caseSummary?.titelkort &&
-          caseSummary.titelkort !== vote.caseTitel && (
-            <p className="mt-1 text-base text-[var(--color-muted)]">
-              {caseSummary.titelkort}
-            </p>
-          )}
+        {vote.caseTitel && shortTitle(vote.caseTitel) !== vote.caseTitel && (
+          <p className="mt-2 max-w-3xl text-sm text-[var(--color-muted)]">
+            {vote.caseTitel}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--color-muted)]">
-          <span className="tabular-nums">{vote.dato}</span>
+          <span className="tabular-nums">{formatDate(vote.dato)}</span>
           <span>·</span>
           <span>
             {caseSummary?.stepTitel
@@ -88,27 +110,54 @@ export default async function VoteDetail({
             </>
           )}
         </div>
-        <div
-          className={`mt-3 inline-block rounded px-2.5 py-0.5 text-sm ${
-            vote.vedtaget
-              ? "bg-emerald-50 text-emerald-800"
-              : "bg-rose-50 text-rose-800"
-          }`}
-        >
-          {vote.vedtaget ? "Vedtaget" : "Forkastet"}
-        </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-3">
-        <Tally type={1} count={vote.forCount} total={total} />
-        <Tally type={2} count={vote.imodCount} total={total} />
-        <Tally type={3} count={vote.fraværCount} total={total} />
-        <Tally type={4} count={vote.hverkenCount} total={total} />
-      </div>
+      <section
+        aria-label="Resultat"
+        className="grid items-center gap-6 rounded-2xl bg-[var(--color-hall)] p-5 text-white sm:p-8 md:grid-cols-[3fr_2fr]"
+      >
+        {groups && <SeatBoard groups={groups} />}
+        <div>
+          <p className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight">
+            {vote.vedtaget ? "Vedtaget" : "Forkastet"}
+          </p>
+          <dl className="mt-4 divide-y divide-white/15">
+            <Tally type={1} count={vote.forCount} total={total} />
+            <Tally type={2} count={vote.imodCount} total={total} />
+            <Tally type={4} count={vote.hverkenCount} total={total} />
+            <Tally type={3} count={vote.fraværCount} total={total} />
+          </dl>
+          {vote.fraværCount > total / 4 && (
+            <p className="mt-3 text-xs text-white/75">
+              Meget fravær er ofte aftalt på forhånd.{" "}
+              <Link href="/#clearing" className="underline underline-offset-2">
+                Se hvorfor
+              </Link>
+            </p>
+          )}
+        </div>
+      </section>
+
+      {groups ? (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">
+            Stemmer pr. parti
+          </h2>
+          <VoteBreakdownClient groups={groups} />
+          <p className="mt-3 text-xs text-[var(--color-muted)]">
+            Klik på et parti for at se, hvad hvert medlem stemte. Partiet er
+            det, medlemmet sad for på afstemningsdagen.
+          </p>
+        </section>
+      ) : (
+        <p className="rounded border border-dashed border-[var(--color-line)] p-4 text-sm text-[var(--color-muted)]">
+          Detaljerede stemmer er kun tilgængelige for de seneste afstemninger.
+        </p>
+      )}
 
       {caseSummary?.resume && (
         <section>
-          <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+          <h2 className="mb-2 text-lg font-semibold tracking-tight">
             Om sagen
           </h2>
           <p className="whitespace-pre-line text-sm leading-relaxed">
@@ -122,7 +171,7 @@ export default async function VoteDetail({
               <span>
                 Lov nr. {caseSummary.lovnummer}
                 {caseSummary.lovnummerdato
-                  ? ` af ${caseSummary.lovnummerdato.slice(0, 10)}`
+                  ? ` af ${formatDate(caseSummary.lovnummerdato)}`
                   : ""}
               </span>
             )}
@@ -151,10 +200,10 @@ export default async function VoteDetail({
       )}
 
       {timeline.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
-            Sagens forløb
-          </h2>
+        <details>
+          <summary className="mb-2 cursor-pointer py-1 text-lg font-semibold tracking-tight">
+            Sagens forløb ({timeline.length} trin)
+          </summary>
           <p className="mb-3 max-w-2xl text-xs text-[var(--color-muted)]">
             Tidslinje over sagens behandlingsskridt fra fremsættelse til
             endelig vedtagelse eller forkastelse. Den fremhævede række er
@@ -164,12 +213,12 @@ export default async function VoteDetail({
             timeline={timeline}
             highlightStepId={vote.sagstrinid}
           />
-        </section>
+        </details>
       )}
 
       {vote.konklusion && (
         <section>
-          <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+          <h2 className="mb-2 text-lg font-semibold tracking-tight">
             Konklusion
           </h2>
           <p className="whitespace-pre-line text-sm leading-relaxed">
@@ -181,7 +230,7 @@ export default async function VoteDetail({
       {caseSummary?.afstemningskonklusion &&
         caseSummary.afstemningskonklusion !== vote.konklusion && (
           <section>
-            <h2 className="mb-2 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            <h2 className="mb-2 text-lg font-semibold tracking-tight">
               Afstemningskonklusion
             </h2>
             <p className="whitespace-pre-line text-sm leading-relaxed">
@@ -189,28 +238,6 @@ export default async function VoteDetail({
             </p>
           </section>
         )}
-
-      {enriched ? (
-        <section>
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
-            Stemmer pr. parti
-          </h2>
-          <VoteBreakdown
-            vote={enriched}
-            members={members}
-            parties={parties}
-          />
-          <p className="mt-3 text-xs text-[var(--color-muted)]">
-            Hver prik er ét medlem — farven viser stemmen, klik for at åbne
-            medlemmets profil. Klik på et parti for at folde listen ud, eller
-            skift til “Navne” for at se alle navne.
-          </p>
-        </section>
-      ) : (
-        <p className="rounded border border-dashed border-[var(--color-line)] p-4 text-sm text-[var(--color-muted)]">
-          Detaljerede stemmer er kun tilgængelige for de seneste afstemninger.
-        </p>
-      )}
     </div>
   );
 }
@@ -226,16 +253,13 @@ function Tally({
 }) {
   const pct = total ? Math.round((count / total) * 100) : 0;
   return (
-    <div className="rounded border border-[var(--color-line)] p-3">
-      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[var(--color-muted)]">
-        <span
-          className="inline-block h-2 w-2 rounded-full"
-          style={{ background: VOTE_COLORS[type] }}
-        />
+    <div className="flex items-baseline gap-3 py-2">
+      <dt className="flex-1 text-sm">
+        <SeatMark type={type} />
         {VOTE_LABELS[type]}
-      </div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{count}</div>
-      <div className="text-xs text-[var(--color-muted)]">{pct}%</div>
+      </dt>
+      <dd className="text-xl font-semibold tabular-nums">{count}</dd>
+      <dd className="w-10 text-right text-sm tabular-nums text-white/75">{pct}%</dd>
     </div>
   );
 }

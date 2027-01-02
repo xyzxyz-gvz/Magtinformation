@@ -1,5 +1,7 @@
 "use client";
 
+import { shortTitle } from "@/lib/title";
+import { formatDate } from "@/lib/governments";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CaseTypeBadge } from "@/components/CaseTypeBadge";
@@ -120,7 +122,7 @@ export function PartyVotesExplorer({ votes, partyName }: Props) {
           setPage(1);
         }}
         placeholder={`Søg i de afstemninger ${partyName} har stemt om…`}
-        className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+        className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)]"
       />
 
       {slice.length === 0 ? (
@@ -138,8 +140,8 @@ export function PartyVotesExplorer({ votes, partyName }: Props) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
                     <CaseTypeBadge caseNummer={v.cn} caseTitel={v.ct} />
-                    <span className="truncate text-sm">
-                      {v.ct ?? `Afstemning #${v.id}`}
+                    <span className="line-clamp-2 text-sm">
+                      {v.ct ? shortTitle(v.ct) : `Afstemning #${v.id}`}
                     </span>
                   </div>
                   <div className="mt-0.5 text-xs text-[var(--color-muted)]">
@@ -162,7 +164,7 @@ export function PartyVotesExplorer({ votes, partyName }: Props) {
                   </div>
                 </div>
                 <div className="shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
-                  {v.d}
+                  {formatDate(v.d)}
                 </div>
               </Link>
             </li>

@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
-import { Disclaimer } from "@/components/Disclaimer";
 import { HeaderMeta } from "@/components/HeaderMeta";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { SiteSearch } from "@/components/SiteSearch";
 import "./globals.css";
+
+// Self-hosted at build time: visitors never contact Google.
+const display = Schibsted_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-schibsted",
+});
 
 export const metadata: Metadata = {
   title: "Magtinformation — afstemninger i Folketinget",
@@ -19,22 +25,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="da">
+    <html lang="da" className={display.variable}>
       <body className="min-h-screen">
-        <Disclaimer />
-        <header className="sticky top-0 z-20 border-b border-[var(--color-line)] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3">
+        <header className="site-header sticky -top-14 z-20 border-b border-[var(--color-line)] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 md:top-0">
+          {/* Phones: the 3.5rem logo/search row scrolls away, the menu row stays */}
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-6 md:gap-x-4 lg:gap-x-6 md:gap-y-3 md:py-3">
             <Link
               href="/"
-              className="text-base font-semibold tracking-tight no-underline hover:no-underline"
+              className="flex h-14 items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight no-underline hover:no-underline md:h-auto"
               aria-label="Til forsiden"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.svg" alt="" className="h-6 w-6" />
               Magtinformation
             </Link>
             <SiteNav />
-            <div className="ml-auto flex w-full items-center gap-4 sm:w-auto">
+            <div className="ml-auto flex min-w-0 flex-1 items-center gap-4 md:flex-none">
               <HeaderMeta />
-              <div className="w-full sm:w-auto">
+              <div className="w-full md:w-auto">
                 <SiteSearch />
               </div>
             </div>

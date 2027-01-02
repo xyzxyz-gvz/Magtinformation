@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/governments";
 import { PartyBadge } from "@/components/PartyBadge";
 import {
   getMemberPartyHistory,
@@ -114,7 +115,7 @@ function Section({
 }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">
         {title} ({rows.length.toLocaleString("da-DK")})
       </h2>
       <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
@@ -130,7 +131,7 @@ function Section({
                   <div className="font-medium">{member.navn}</div>
                   <div className="text-xs tabular-nums text-[var(--color-muted)]">
                     {history.distinctParties.length} grupper
-                    {lastChange ? ` · seneste skift ${lastChange}` : ""}
+                    {lastChange ? ` · seneste skift ${formatDate(lastChange)}` : ""}
                   </div>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
@@ -166,7 +167,7 @@ function Section({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-[var(--color-line)] p-3">
-      <div className="text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      <div className="text-xs text-[var(--color-muted)]">
         {label}
       </div>
       <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>

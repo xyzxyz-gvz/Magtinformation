@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <div className="flex flex-col items-start gap-6 py-10">
-      <div className="text-xs uppercase tracking-[0.18em] text-[var(--color-muted)]">
+      <div className="text-xs text-[var(--color-muted)]">
         404
       </div>
       <h1 className="text-3xl font-semibold tracking-tight">

@@ -1,3 +1,5 @@
+import { shortTitle } from "@/lib/title";
+import { formatDate } from "@/lib/governments";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaseTypeBadge } from "@/components/CaseTypeBadge";
@@ -9,6 +11,15 @@ import {
   getVotesList,
 } from "@/lib/data";
 import type { Vote } from "@/lib/types";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ emne: string }>;
+}) {
+  const { emne } = await params;
+  return { title: `${decodeURIComponent(emne)} — Magtinformation` };
+}
 
 export default async function TopicDetail({
   params,
@@ -110,7 +121,7 @@ export default async function TopicDetail({
 
       {stanceRows.length > 0 && (
         <section>
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">
             Partiernes flertal på {emne}
           </h2>
           <p className="mb-3 text-xs text-[var(--color-muted)]">
@@ -168,7 +179,7 @@ export default async function TopicDetail({
       )}
 
       <section>
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-[var(--color-muted)]">
+        <h2 className="mb-3 text-lg font-semibold tracking-tight">
           Afstemninger
         </h2>
         <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
@@ -245,8 +256,8 @@ function VoteRow({ v }: { v: Vote }) {
               caseNummer={v.caseNummer}
               caseTitel={v.caseTitel}
             />
-            <span className="truncate text-sm">
-              {v.caseTitel ?? v.konklusion ?? `Afstemning #${v.id}`}
+            <span className="line-clamp-2 text-sm">
+              {v.caseTitel ? shortTitle(v.caseTitel) : v.konklusion ?? `Afstemning #${v.id}`}
             </span>
           </div>
           <div className="mt-0.5 text-xs text-[var(--color-muted)]">
@@ -257,7 +268,7 @@ function VoteRow({ v }: { v: Vote }) {
           </div>
         </div>
         <div className="shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
-          {v.dato}
+          {formatDate(v.dato)}
         </div>
       </Link>
     </li>

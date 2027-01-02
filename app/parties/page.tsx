@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PartyBadge } from "@/components/PartyBadge";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  getMemberPartyHistory,
   getMembers,
   getParties,
   getVoteMajorities,
@@ -36,12 +37,15 @@ function ageAt(born: string | null, refISO: string): number | null {
   return age;
 }
 
+export const metadata = { title: "Partier — Magtinformation" };
+
 export default async function PartiesIndex() {
-  const [parties, members, votes, majorities] = await Promise.all([
+  const [parties, members, votes, majorities, partyHistory] = await Promise.all([
     getParties(),
     getMembers(),
     getVotesList(),
     getVoteMajorities(),
+    getMemberPartyHistory(),
   ]);
 
   const everByParty = new Map<string, number>();
@@ -51,7 +55,9 @@ export default async function PartiesIndex() {
   const ageCountByParty = new Map<string, number>();
   const today = new Date().toISOString().slice(0, 10);
   for (const m of members) {
-    everByParty.set(m.partyShort, (everByParty.get(m.partyShort) ?? 0) + 1);
+    for (const p of partyHistory[String(m.id)]?.distinctParties ?? []) {
+      everByParty.set(p, (everByParty.get(p) ?? 0) + 1);
+    }
     if (m.isCurrentMF) {
       currentByParty.set(
         m.partyShort,
@@ -167,7 +173,7 @@ export default async function PartiesIndex() {
 
       {currentRows.length > 0 && (
         <section>
-          <h2 className="mb-4 text-xs uppercase tracking-[0.18em] text-[var(--color-muted)]">
+          <h2 className="mb-4 text-lg font-semibold tracking-tight">
             Nuværende partier ({currentRows.length})
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -180,7 +186,7 @@ export default async function PartiesIndex() {
 
       {historicalRows.length > 0 && (
         <section>
-          <h2 className="mb-4 text-xs uppercase tracking-[0.18em] text-[var(--color-muted)]">
+          <h2 className="mb-4 text-lg font-semibold tracking-tight">
             Tidligere partier ({historicalRows.length})
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -217,7 +223,7 @@ function AgeCallout({
         size="md"
       />
       <div>
-        <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--color-muted)]">
+        <div className="text-xs text-[var(--color-muted)]">
           {label}
         </div>
         <div className="mt-0.5 text-sm font-semibold">{row.navn}</div>
@@ -242,8 +248,7 @@ function PartyCard({
     <li>
       <Link
         href={`/parties/${row.short}`}
-        className="group flex h-full flex-col rounded-xl border-2 bg-white p-4 no-underline transition hover:-translate-y-0.5 hover:shadow-sm hover:no-underline"
-        style={{ borderColor: row.color }}
+        className="group flex h-full flex-col rounded-xl border border-[var(--color-line)] bg-white p-4 no-underline transition hover:border-[var(--color-ink)] hover:no-underline"
       >
         <div className="flex items-center gap-3">
           <PartyBadge
@@ -297,7 +302,7 @@ function PartyCard({
                 }}
               />
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] tabular-nums text-[var(--color-muted)]">
+            <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-[var(--color-muted)]">
               <span>For {pct(row.forCount)}%</span>
               <span>Imod {pct(row.imodCount)}%</span>
               {row.hverkenCount > 0 && (

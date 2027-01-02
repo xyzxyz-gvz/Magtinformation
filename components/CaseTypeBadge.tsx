@@ -12,28 +12,12 @@ export type CaseKind =
   | "Forslag til vedtagelse"
   | "Andet";
 
-const STYLES: Record<CaseKind, { dot: string; text: string; bg: string }> = {
-  Lovforslag: { dot: "#2563eb", text: "text-blue-800", bg: "bg-blue-50" },
-  Borgerforslag: { dot: "#d97706", text: "text-amber-800", bg: "bg-amber-50" },
-  Beslutningsforslag: {
-    dot: "#7c3aed",
-    text: "text-violet-800",
-    bg: "bg-violet-50",
-  },
-  "Forslag til vedtagelse": {
-    dot: "#0d9488",
-    text: "text-teal-800",
-    bg: "bg-teal-50",
-  },
-  Andet: { dot: "#6b7280", text: "text-gray-700", bg: "bg-gray-50" },
-};
-
 const SHORT: Record<CaseKind, string> = {
-  Lovforslag: "L",
+  Lovforslag: "Lov",
   Borgerforslag: "Borgerforslag",
-  Beslutningsforslag: "B",
-  "Forslag til vedtagelse": "V",
-  Andet: "?",
+  Beslutningsforslag: "Beslutning",
+  "Forslag til vedtagelse": "Vedtagelse",
+  Andet: "Andet",
 };
 
 const TOOLTIPS: Record<CaseKind, string> = {
@@ -74,22 +58,17 @@ type Props = {
 
 export function CaseTypeBadge({ caseNummer, caseTitel, size = "sm" }: Props) {
   const kind = classifyCase(caseNummer, caseTitel);
-  const style = STYLES[kind];
   const label = SHORT[kind];
   const fullLabel = kind === "Borgerforslag" ? "Borgerforslag" : kind;
   const sizing =
     size === "sm"
-      ? "text-[10px] px-1.5 py-0.5"
+      ? "text-xs px-1.5 py-0.5"
       : "text-xs px-2 py-0.5";
   return (
     <span
       title={`${fullLabel} — ${TOOLTIPS[kind]}`}
-      className={`inline-flex items-center gap-1 rounded-full font-medium ${style.bg} ${style.text} ${sizing}`}
+      className={`inline-flex shrink-0 items-center rounded bg-[var(--color-soft)] font-medium text-[var(--color-muted)] ${sizing}`}
     >
-      <span
-        className="inline-block h-1.5 w-1.5 rounded-full"
-        style={{ background: style.dot }}
-      />
       {kind === "Borgerforslag" || size === "md" ? fullLabel : label}
     </span>
   );

@@ -1,3 +1,4 @@
+import { shortTitle } from "@/lib/title";
 import Link from "next/link";
 import { CaseTypeBadge, classifyCase } from "@/components/CaseTypeBadge";
 import { VotesPerMonthChart } from "@/components/charts/VotesPerMonthChart";
@@ -5,9 +6,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { VoteBar } from "@/components/VoteBar";
 import { VotesFilter } from "@/components/VotesFilter";
 import { getGovernments, getVotesList } from "@/lib/data";
-import { getGovernmentForDate } from "@/lib/governments";
+import { formatDate, getGovernmentForDate } from "@/lib/governments";
 
 const PAGE_SIZE = 50;
+
+export const metadata = { title: "Afstemninger — Magtinformation" };
 
 export default async function VotesIndex({
   searchParams,
@@ -114,21 +117,6 @@ export default async function VotesIndex({
         </p>
       </div>
 
-      {months.length > 1 && (
-        <section>
-          <div className="mb-2 flex items-baseline justify-between gap-3 text-xs text-[var(--color-muted)]">
-            <span className="uppercase tracking-wider">
-              Afstemninger pr. måned
-            </span>
-            <span className="tabular-nums">
-              {months.length} måneder · gennemsnit{" "}
-              {Math.round(total / months.length).toLocaleString("da-DK")}/md
-            </span>
-          </div>
-          <VotesPerMonthChart data={months} />
-        </section>
-      )}
-
       <VotesFilter
         governments={governments}
         topics={topics}
@@ -160,8 +148,8 @@ export default async function VotesIndex({
                         caseNummer={v.caseNummer}
                         caseTitel={v.caseTitel}
                       />
-                      <span className="truncate text-sm">
-                        {v.caseTitel ?? v.konklusion ?? `Afstemning #${v.id}`}
+                      <span className="line-clamp-2 text-sm">
+                        {v.caseTitel ? shortTitle(v.caseTitel) : v.konklusion ?? `Afstemning #${v.id}`}
                       </span>
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--color-muted)]">
@@ -190,7 +178,7 @@ export default async function VotesIndex({
                     />
                   </div>
                   <div className="shrink-0 text-xs tabular-nums text-[var(--color-muted)]">
-                    {v.dato}
+                    {formatDate(v.dato)}
                   </div>
                 </Link>
               </li>
@@ -226,6 +214,21 @@ export default async function VotesIndex({
           Næste →
         </Link>
       </div>
+
+      {months.length > 1 && (
+        <section>
+          <div className="mb-2 flex items-baseline justify-between gap-3 text-xs text-[var(--color-muted)]">
+            <span className="uppercase tracking-wider">
+              Afstemninger pr. måned
+            </span>
+            <span className="tabular-nums">
+              {months.length} måneder · gennemsnit{" "}
+              {Math.round(total / months.length).toLocaleString("da-DK")}/md
+            </span>
+          </div>
+          <VotesPerMonthChart data={months} />
+        </section>
+      )}
     </div>
   );
 }

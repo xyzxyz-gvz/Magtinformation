@@ -5,6 +5,8 @@ import { getMembers, getParties } from "@/lib/data";
 const MIN_VOTES = 50;
 const TOP_N = 30;
 
+export const metadata = { title: "Oprørere — Magtinformation" };
+
 export default async function OprorerePage() {
   const [members, parties] = await Promise.all([getMembers(), getParties()]);
   const partyByShort = new Map(parties.map((p) => [p.short, p]));

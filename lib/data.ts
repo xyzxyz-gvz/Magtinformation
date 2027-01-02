@@ -69,6 +69,10 @@ export const getVotesList = cache(
 // getEnrichedVote(id) for a single vote, which is what callers actually
 // need.)
 
+const getVotesById = cache(
+  async () => new Map((await getVotesList()).map((v) => [v.id, v])),
+);
+
 export const getMemberVotes = cache(
   async (id: number): Promise<MemberVote[]> => {
     try {
@@ -76,7 +80,23 @@ export const getMemberVotes = cache(
         path.join(DATA_DIR, "member_votes", `${id}.json`),
         "utf-8",
       );
-      return JSON.parse(txt) as MemberVote[];
+      const byId = await getVotesById();
+      return (JSON.parse(txt) as Pick<MemberVote, "id" | "t" | "dev">[]).flatMap(
+        ({ id: voteId, t, dev }) => {
+          const v = byId.get(voteId);
+          if (!v) return [];
+          return {
+            id: voteId,
+            t,
+            dev,
+            d: v.dato,
+            v: v.vedtaget,
+            ct: v.caseTitel,
+            cn: v.caseNummer,
+            nr: v.nummer,
+          };
+        },
+      );
     } catch {
       return [];
     }
@@ -167,9 +187,23 @@ export type Meta = {
   sources?: string[];
 };
 
+export type PhotoCredit = {
+  navn: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+  source: string;
+};
+
 export const getMeta = cache(
   (): Promise<Meta> =>
     readJSON("meta.json", { updated_at: null } as Meta),
+);
+
+/** Credits for the freely licensed portraits (Wikimedia Commons), by member id. */
+export const getPhotoCredits = cache(
+  (): Promise<Record<string, PhotoCredit>> =>
+    readJSON("photo_credits.json", {} as Record<string, PhotoCredit>),
 );
 
 export const getMemberPartyHistory = cache(

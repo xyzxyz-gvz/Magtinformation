@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getMeta } from "@/lib/data";
+import { getMeta, getPhotoCredits } from "@/lib/data";
+import { formatDate } from "@/lib/governments";
 
 export const metadata = {
   title: "Om Magtinformation",
@@ -7,20 +8,10 @@ export const metadata = {
     "Om projektet, metoden bag tallene, dataopdatering og privatliv.",
 };
 
-function formatDate(d: string | null) {
-  if (!d) return null;
-  const date = new Date(d);
-  if (isNaN(date.getTime())) return d;
-  return date.toLocaleDateString("da-DK", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
 export default async function OmPage() {
   const meta = await getMeta();
-  const updated = formatDate(meta.updated_at);
+  const credits = Object.entries(await getPhotoCredits());
+  const updated = meta.updated_at && formatDate(meta.updated_at);
 
   return (
     <article className="prose-like space-y-10">
@@ -72,7 +63,7 @@ export default async function OmPage() {
         />
         <Method
           term="Afvigelse fra eget parti"
-          def="Andelen af afgivne stemmer (fravær udeladt) hvor MF'en stemte imod sit partis flertal på samme afstemning. Hvis halvdelen af partiet var fraværende og resten var splittet, kan en enkelt MF stå opført som “afvigelse” mod et meget tyndt flertal — det skævvrider tallet en smule for små eller fragmenterede partier."
+          def="Andelen af afgivne stemmer (fravær udeladt) hvor MF'en stemte imod sit partis flertal på samme afstemning. Partiet er det, MF'en sad for på afstemningsdagen; løsgængere har ingen partilinje at afvige fra. Hvis halvdelen af partiet var fraværende og resten var splittet, kan en enkelt MF stå opført som “afvigelse” mod et meget tyndt flertal — det skævvrider tallet en smule for små eller fragmenterede partier."
         />
         <Method
           term="Partienhed"
@@ -102,7 +93,7 @@ export default async function OmPage() {
         />
         <Method
           term="Partihistorik / partiskiftere"
-          def="Bygges fra aktørrelationer (rolle = medlem) mellem person og folketingsgruppe. Sammenhængende perioder i samme gruppe slås sammen, så et partis omdøbning (fx 'Det Radikale Venstre' → 'Radikale Venstre') ikke fejlagtigt tæller som et partiskifte."
+          def="Bygges fra aktørrelationer (rolle = medlem) mellem person og folketingsgruppe, suppleret med partiperioderne i Folketingets biografier. Sammenhængende perioder i samme gruppe slås sammen, så et partis omdøbning (fx 'Det Radikale Venstre' → 'Radikale Venstre') ikke fejlagtigt tæller som et partiskifte."
         />
         <Method
           term="Tætteste afstemninger"
@@ -155,12 +146,7 @@ export default async function OmPage() {
         <p className="text-sm leading-relaxed">
           Magtinformation har <strong>ingen analytics, ingen tracking og
           ingen cookies fra tredjepart</strong>. Vi sætter heller ikke selv
-          cookies. Den eneste lokale lagring der finder sted, er en
-          markering i din browsers <code>localStorage</code> om at du har
-          set forsidens disclaimer — så du ikke bliver mødt af modalen ved
-          hvert besøg. Den nøgle hedder{" "}
-          <code>magtinformation:disclaimer-accepted-v1</code> og kan slettes
-          når som helst i dine browserindstillinger.
+          cookies og gemmer intet i din browser.
         </p>
         <p className="mt-3 text-sm leading-relaxed">
           Da vi ikke gemmer brugbare oplysninger om dig, har vi heller intet
@@ -187,6 +173,24 @@ export default async function OmPage() {
           afledte tal mulige. Hvis du finder en fejl, en uklar formulering
           eller en udregning der ikke holder, hører vi gerne om det.
         </p>
+      </Section>
+
+      <Section id="fotos" title="Fotos">
+        <p className="text-sm leading-relaxed">
+          {credits.length} af portrætterne kommer fra Wikimedia Commons og er
+          beskåret til kvadrat. De må bruges under licensen ud for hvert navn.
+        </p>
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer">Vis fotografer og licenser</summary>
+          <ul className="mt-2 space-y-1">
+            {credits.map(([id, c]) => (
+              <li key={id}>
+                {c.navn}: <a href={c.source}>{c.author}</a>,{" "}
+                <a href={c.licenseUrl}>{c.license}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
       </Section>
     </article>
   );

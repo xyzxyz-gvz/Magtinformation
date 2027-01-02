@@ -2,17 +2,25 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-ink: #111418;
-  --color-muted: #6b7280;
-  --color-line: #e5e7eb;
+  --font-display: var(--font-schibsted), var(--font-sans);
+  --color-ink: #12211c;
+  --color-muted: #586860;
+  --color-line: #dbe3df;
   --color-paper: #ffffff;
-  --color-soft: #f7f7f8;
+  --color-soft: #f1f5f3;
+  /* The chamber: dark panel with one light per member */
+  --color-hall: #10302a;
+  --color-lit-for: #5ee09a;
+  --color-lit-imod: #ff8f7d;
+  --color-lit-hverken: #ffd25e;
 }
 
 html, body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  /* Lets the hall panel run edge to edge without a sideways scroll */
+  overflow-x: clip;
 }
 
 /* Default link styles — placed inside @layer base so Tailwind utility
@@ -25,6 +33,25 @@ html, body {
   a:hover {
     text-decoration: underline;
   }
+  /* List rows highlight as a whole instead */
+  li > a:hover {
+    text-decoration: none;
+  }
+  /* Answer the press at once, before the next page has loaded */
+  a:active,
+  summary:active {
+    opacity: 0.6;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 }
 
 @keyframes fade-in {
@@ -32,9 +59,16 @@ html, body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Mød Folketinget endless wheel: list is rendered twice, so translating
-   the inner container by -50% wraps seamlessly. */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* The board lights up from left to right */
+@keyframes seat-on {
+  from { opacity: 0.15; }
+}
+.seat {
+  animation: seat-on 250ms ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .site-header { background: var(--color-paper); backdrop-filter: none; }
 }

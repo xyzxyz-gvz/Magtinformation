@@ -62,6 +62,9 @@ export function MembersFilter({
   const router = useRouter();
   const pathname = usePathname();
   const [searchInput, setSearchInput] = useState(q);
+  const [showMore, setShowMore] = useState(
+    Boolean(sex || education || gov || status !== "current" || sort !== "name"),
+  );
 
   useEffect(() => {
     setSearchInput(q);
@@ -104,8 +107,9 @@ export function MembersFilter({
           type="search"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
+          aria-label="Søg på navn"
           placeholder="Søg på navn…"
-          className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+          className="w-full rounded-md border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm focus:border-[var(--color-ink)]"
         />
         <button
           type="submit"
@@ -117,12 +121,6 @@ export function MembersFilter({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select
-          label="Status"
-          value={status || "current"}
-          onChange={(v) => go({ status: v })}
-          options={STATUS_OPTIONS}
-        />
-        <Select
           label="Parti"
           value={party}
           onChange={(v) => go({ party: v })}
@@ -130,6 +128,21 @@ export function MembersFilter({
             { value: "", label: "Alle partier" },
             ...parties.map((p) => ({ value: p.short, label: p.navn })),
           ]}
+        />
+        <button
+          type="button"
+          aria-expanded={showMore}
+          onClick={() => setShowMore(!showMore)}
+          className="rounded border border-[var(--color-line)] px-3 py-2 text-sm hover:bg-[var(--color-soft)] sm:hidden"
+        >
+          {showMore ? "Færre filtre" : "Flere filtre"}
+        </button>
+        <div className={`${showMore ? "contents" : "hidden"} sm:contents`}>
+        <Select
+          label="Status"
+          value={status || "current"}
+          onChange={(v) => go({ status: v })}
+          options={STATUS_OPTIONS}
         />
         <Select
           label="Køn"
@@ -158,6 +171,7 @@ export function MembersFilter({
           onChange={(v) => go({ sort: v })}
           options={SORT_OPTIONS}
         />
+        </div>
         <div className="flex items-end">
           {anyFilter && (
             <button

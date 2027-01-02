@@ -9,6 +9,8 @@ import {
   getVotesList,
 } from "@/lib/data";
 
+export const metadata = { title: "Partienighed — Magtinformation" };
+
 export default async function KoalitionerPage({
   searchParams,
 }: {
@@ -180,7 +182,7 @@ function Cell({
   }
   const pct = Math.round(value * 100);
   const bg = colorFor(value);
-  const fg = value > 0.55 ? "#fff" : "#111418";
+  const fg = value > 0.87 ? "#fff" : "#111418";
   return (
     <td
       className="h-12 w-12 border border-[var(--color-line)] text-center text-xs font-medium tabular-nums"

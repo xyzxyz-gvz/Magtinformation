@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/governments";
 import type { CaseTimelineStep } from "@/lib/data";
 
 type Props = {
@@ -5,17 +6,6 @@ type Props = {
   /** sagstrinid of the step belonging to the vote we're showing */
   highlightStepId?: number | null;
 };
-
-function formatDanish(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("da-DK", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function CaseTimeline({ timeline, highlightStepId }: Props) {
   if (timeline.length === 0) return null;
@@ -44,13 +34,13 @@ export function CaseTimeline({ timeline, highlightStepId }: Props) {
               <span>
                 {step.titel ?? "Ukendt skridt"}
                 {active && (
-                  <span className="ml-2 rounded-full bg-[var(--color-ink)] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-white">
+                  <span className="ml-2 rounded-full bg-[var(--color-ink)] px-1.5 py-0.5 text-xs text-white">
                     Denne afstemning
                   </span>
                 )}
               </span>
               <span className="shrink-0 text-xs tabular-nums">
-                {formatDanish(step.dato)}
+                {formatDate(step.dato)}
               </span>
             </div>
           </li>

@@ -63,16 +63,18 @@ export function VotesFilter({
     <div className="space-y-3 border-y border-[var(--color-line)] py-4">
       <input
         type="search"
+        aria-label="Søg i titel eller konklusion"
         placeholder="Søg i titel eller konklusion…"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
-        className="w-full rounded border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+        className="w-full rounded border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-ink)]"
       />
       <div className="flex flex-wrap items-center gap-3">
         <select
+          aria-label="Regering"
           value={govSlug}
           onChange={(e) => navigate({ gov: e.target.value })}
-          className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+          className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
         >
           <option value="">Alle regeringer</option>
           {governments.map((g) => (
@@ -82,18 +84,20 @@ export function VotesFilter({
           ))}
         </select>
         <select
+          aria-label="Udfald"
           value={outcome}
           onChange={(e) => navigate({ outcome: e.target.value })}
-          className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+          className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
         >
           <option value="">Alle udfald</option>
           <option value="passed">Vedtaget</option>
           <option value="rejected">Forkastet</option>
         </select>
         <select
+          aria-label="Emne"
           value={topic}
           onChange={(e) => navigate({ topic: e.target.value })}
-          className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+          className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
         >
           <option value="">Alle emner</option>
           {topics.map((t) => (
@@ -105,13 +109,13 @@ export function VotesFilter({
         <select
           value={kind}
           onChange={(e) => navigate({ kind: e.target.value })}
-          className="rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
+          className="max-w-full rounded border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm"
           aria-label="Sagstype"
         >
           <option value="">Alle sagstyper</option>
-          <option value="L">L · Lovforslag</option>
-          <option value="B">B · Beslutningsforslag</option>
-          <option value="V">V · Forslag til vedtagelse</option>
+          <option value="L">Lov (L)</option>
+          <option value="B">Beslutning (B)</option>
+          <option value="V">Vedtagelse (V)</option>
           <option value="Borger">Borgerforslag</option>
         </select>
         {hasFilter && (
@@ -125,24 +129,24 @@ export function VotesFilter({
       </div>
       <details className="text-xs text-[var(--color-muted)]">
         <summary className="cursor-pointer select-none hover:text-[var(--color-ink)]">
-          Hvad betyder L, B, V og Borgerforslag?
+          Hvad er forskellen på lov, beslutning og vedtagelse?
         </summary>
         <dl className="mt-2 grid gap-2 sm:grid-cols-2">
           <ExplainerRow
-            term="L · Lovforslag"
+            term="Lov (L)"
             def="Bliver til lov hvis vedtaget. Stilles af regering eller MF'er."
           />
           <ExplainerRow
-            term="B · Beslutningsforslag"
+            term="Beslutning (B)"
             def="Politisk pålæg til regeringen. Bliver ikke selv til lov."
           />
           <ExplainerRow
-            term="V · Forslag til vedtagelse"
+            term="Vedtagelse (V)"
             def="Folketingets stillingtagen ifm. en debat — ofte til at markere holdning."
           />
           <ExplainerRow
             term="Borgerforslag"
-            def="Forslag rejst af borgere via borgerforslag.dk. Behandles som beslutningsforslag, men er politisk distinct."
+            def="Forslag rejst af borgere via borgerforslag.dk. Behandles som beslutningsforslag, men er politisk noget for sig."
           />
         </dl>
       </details>
